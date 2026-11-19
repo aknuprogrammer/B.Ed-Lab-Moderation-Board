@@ -778,6 +778,15 @@ exports.getEvaluatorAssignmentsGrouped = async () => {
         evaluatorName: { $first: '$evaluator.fullName' },
         evaluatorRegdNo: { $first: '$evaluator.regdNo' },
         subjectName: { $first: '$subject.subName' },
+        evaluatedCount: {
+          $sum: { $cond: [{ $eq: ['$status', 'Evaluated'] }, 1, 0] }
+        },
+        submittedCount: {
+          $sum: { $cond: [{ $eq: ['$status', 'Submitted'] }, 1, 0] }
+        },
+        pendingCount: {
+          $sum: { $cond: [{ $eq: ['$status', 'Pending'] }, 1, 0] }
+        },
         students: {
           $push: {
             regdNo: '$student.regdNo',
@@ -869,4 +878,161 @@ exports.bulkResetEvaluation = async (assignmentIds, submissionDeadline) => {
   );
 
   return { message: `Successfully reset ${result.modifiedCount} evaluations. Students can now submit records.` };
+};
+
+exports.manageSubjectAllocation = async ({
+  evaluatorId,
+  subjectId,
+  groupSubjectName,
+  mode = 'Regular',
+  action, // 'UNASSIGN' | 'TRANSFER'
+  targetEvaluatorId,
+  valuationDeadline,
+  includeEvaluated = false
+}) => {
+  if (!evaluatorId) {
+    throw new AppError('Source evaluator ID is required.', 400);
+  }
+  if (!subjectId && !groupSubjectName) {
+    throw new AppError('Either Subject ID or Group Subject Name is required.', 400);
+  }
+  if (!action || !['UNASSIGN', 'TRANSFER'].includes(action)) {
+    throw new AppError('Action must be either UNASSIGN or TRANSFER.', 400);
+  }
+
+  const oldEvaluator = await User.findById(evaluatorId);
+  if (!oldEvaluator || oldEvaluator.role !== 'EVALUATOR') {
+    throw new AppError('Source evaluator not found.', 404);
+  }
+
+  let targetEvaluator = null;
+  if (action === 'TRANSFER') {
+    if (!targetEvaluatorId) {
+      throw new AppError('Target evaluator ID is required for TRANSFER action.', 400);
+    }
+    if (String(targetEvaluatorId) === String(evaluatorId)) {
+      throw new AppError('Target evaluator must be different from source evaluator.', 400);
+    }
+    targetEvaluator = await User.findById(targetEvaluatorId);
+    if (!targetEvaluator || targetEvaluator.role !== 'EVALUATOR') {
+      throw new AppError('Target evaluator not found or invalid role.', 404);
+    }
+  }
+
+  // Build Assignment match query
+  const query = { evaluatorId };
+  if (subjectId) query.subjectId = subjectId;
+  if (groupSubjectName) query.groupSubjectName = groupSubjectName;
+
+  if (mode === 'Supply') {
+    query.mode = 'Supply';
+  } else if (mode === 'Regular') {
+    query.$or = [{ mode: 'Regular' }, { mode: { $exists: false } }, { mode: null }];
+  }
+
+  // Count evaluated records for safety awareness
+  const evaluatedCount = await Assignment.countDocuments({
+    ...query,
+    status: 'Evaluated'
+  });
+
+  // Protect evaluated records unless explicitly requested
+  if (!includeEvaluated) {
+    query.status = { $ne: 'Evaluated' };
+  }
+
+  const totalMatching = await Assignment.countDocuments(query);
+  if (totalMatching === 0) {
+    if (evaluatedCount > 0 && !includeEvaluated) {
+      throw new AppError(`All ${evaluatedCount} record(s) for this subject are already Evaluated. They are protected and cannot be changed without explicit confirmation.`, 400);
+    }
+    throw new AppError('No matching assignments found for this evaluator and subject.', 404);
+  }
+
+  // 1. Execute assignment updates
+  if (action === 'UNASSIGN') {
+    await Assignment.updateMany(query, {
+      $set: {
+        evaluatorId: null,
+        valuationDeadline: null
+      }
+    });
+  } else if (action === 'TRANSFER') {
+    const updateFields = { evaluatorId: targetEvaluatorId };
+    if (valuationDeadline) {
+      updateFields.valuationDeadline = new Date(valuationDeadline);
+    }
+    await Assignment.updateMany(query, { $set: updateFields });
+
+    // Update target evaluator profile
+    let targetNeedsSave = false;
+    if (subjectId) {
+      const subIdStr = subjectId.toString();
+      if (!(targetEvaluator.subjects || []).map(s => s.toString()).includes(subIdStr)) {
+        targetEvaluator.subjects = [...(targetEvaluator.subjects || []), subjectId];
+        targetNeedsSave = true;
+      }
+    }
+    if (groupSubjectName) {
+      if (!(targetEvaluator.groupSubjects || []).includes(groupSubjectName)) {
+        targetEvaluator.groupSubjects = [...(targetEvaluator.groupSubjects || []), groupSubjectName];
+        targetNeedsSave = true;
+      }
+    }
+    if (targetNeedsSave) {
+      await targetEvaluator.save();
+    }
+
+    // Attempt email notification to target evaluator
+    try {
+      const allocatedRegularSubjects = await Subject.find({ _id: { $in: targetEvaluator.subjects } }).lean();
+      await emailService.sendEvaluatorAllocationEmail({
+        to: targetEvaluator.regdNo,
+        evaluatorName: targetEvaluator.fullName,
+        password: null,
+        subjectList: allocatedRegularSubjects,
+        groupSubjectList: targetEvaluator.groupSubjects || []
+      });
+    } catch (emailErr) {
+      console.error('Target evaluator notification email error:', emailErr.message);
+    }
+  }
+
+  // 2. Automatically sync old evaluator profile if no remaining assignments exist
+  const remainingQuery = { evaluatorId };
+  if (subjectId) remainingQuery.subjectId = subjectId;
+  if (groupSubjectName) remainingQuery.groupSubjectName = groupSubjectName;
+
+  const remainingCount = await Assignment.countDocuments(remainingQuery);
+  let oldProfileCleaned = false;
+
+  if (remainingCount === 0) {
+    if (subjectId) {
+      const subIdStr = subjectId.toString();
+      oldEvaluator.subjects = (oldEvaluator.subjects || []).filter(s => s.toString() !== subIdStr);
+      oldProfileCleaned = true;
+    }
+    if (groupSubjectName) {
+      oldEvaluator.groupSubjects = (oldEvaluator.groupSubjects || []).filter(g => g !== groupSubjectName);
+      oldProfileCleaned = true;
+    }
+    if (oldProfileCleaned) {
+      await oldEvaluator.save();
+    }
+  }
+
+  const subjectLabel = groupSubjectName ? `${groupSubjectName} (Pedagogy)` : 'Subject';
+  const diffString = action === 'UNASSIGN'
+    ? `Unassigned ${totalMatching} record(s) of ${subjectLabel} from ${oldEvaluator.fullName}`
+    : `Transferred ${totalMatching} record(s) of ${subjectLabel} from ${oldEvaluator.fullName} to ${targetEvaluator.fullName}`;
+
+  return {
+    success: true,
+    message: diffString,
+    action,
+    modifiedCount: totalMatching,
+    evaluatedCountProtected: includeEvaluated ? 0 : evaluatedCount,
+    oldProfileCleaned,
+    remainingCount
+  };
 };

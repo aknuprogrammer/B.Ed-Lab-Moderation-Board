@@ -773,3 +773,25 @@ exports.resetAllAllocations = async (req, res) => {
     res.status(statusCode).json({ message: error.message });
   }
 };
+
+exports.manageSubjectAllocation = async (req, res) => {
+  try {
+    const result = await evaluatorAdminService.manageSubjectAllocation(req.body);
+
+    activityLogService.logActivity({
+      userId: req.user._id,
+      userRole: req.user.role,
+      actionType: req.body.action === 'UNASSIGN' ? 'UNASSIGN_EVALUATOR' : 'TRANSFER_EVALUATOR',
+      details: {
+        ...req.body,
+        description: result.message,
+        modifiedCount: result.modifiedCount
+      }
+    }).catch(err => console.error("Activity logging failed:", err));
+
+    res.status(200).json(result);
+  } catch (error) {
+    const statusCode = error.statusCode || 500;
+    res.status(statusCode).json({ message: error.message });
+  }
+};

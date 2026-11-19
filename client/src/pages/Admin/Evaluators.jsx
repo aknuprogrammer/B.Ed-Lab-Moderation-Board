@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import axios from 'axios';
-import { Users, BookOpen, CheckCircle, Search, ChevronDown, Check, AlertCircle, Filter, Edit, Clock, X, Square, CheckSquare, Activity, Eye } from 'lucide-react';
+import { Users, BookOpen, CheckCircle, Search, ChevronDown, Check, AlertCircle, Filter, Edit, Clock, X, Square, CheckSquare, Activity, Eye, ArrowRightLeft, UserMinus, ShieldAlert } from 'lucide-react';
 import { API_BASE_URL } from '../../utils/config';
 import SearchableDropdown from '../../components/SearchableDropdown';
 import ActivityFeed from '../../components/ActivityFeed';
@@ -53,6 +53,16 @@ export default function Evaluators() {
   const [assignedLoading, setAssignedLoading] = useState(false);
   const [assignedSearch, setAssignedSearch] = useState('');
   const [viewStudentsModal, setViewStudentsModal] = useState({ isOpen: false, evaluatorName: '', subjectName: '', students: [] });
+  const [manageModal, setManageModal] = useState({
+    isOpen: false,
+    item: null,
+    actionType: 'TRANSFER', // 'TRANSFER' or 'UNASSIGN'
+    targetEvaluatorId: '',
+    valuationDeadline: '',
+    includeEvaluated: false,
+    submitting: false,
+    error: ''
+  });
 
   const fetchAssignedSubjects = useCallback(async () => {
     try {
@@ -331,6 +341,69 @@ export default function Evaluators() {
     }
   };
 
+  const handleOpenManageModal = (item) => {
+    setManageModal({
+      isOpen: true,
+      item,
+      actionType: 'TRANSFER',
+      targetEvaluatorId: '',
+      valuationDeadline: '',
+      includeEvaluated: false,
+      submitting: false,
+      error: ''
+    });
+  };
+
+  const handleCloseManageModal = () => {
+    setManageModal(prev => ({
+      ...prev,
+      isOpen: false,
+      item: null,
+      error: '',
+      submitting: false
+    }));
+  };
+
+  const handleSubmitManageAllocation = async (e) => {
+    e?.preventDefault();
+    if (!manageModal.item) return;
+
+    if (manageModal.actionType === 'TRANSFER' && !manageModal.targetEvaluatorId) {
+      setManageModal(prev => ({ ...prev, error: 'Please select a destination evaluator to transfer to.' }));
+      return;
+    }
+
+    try {
+      setManageModal(prev => ({ ...prev, submitting: true, error: '' }));
+      const payload = {
+        sourceEvaluatorId: manageModal.item._id.evaluatorId,
+        subjectId: manageModal.item._id.subjectId || null,
+        groupSubjectName: manageModal.item._id.groupSubjectName || null,
+        mode: manageModal.item._id.mode || 'Regular',
+        actionType: manageModal.actionType,
+        targetEvaluatorId: manageModal.actionType === 'TRANSFER' ? manageModal.targetEvaluatorId : null,
+        valuationDeadline: manageModal.valuationDeadline || null,
+        includeEvaluated: manageModal.includeEvaluated
+      };
+
+      const res = await axios.post(`${API}/evaluators/manage-subject-allocation`, payload, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+
+      setSuccess(res.data.message || 'Subject allocation updated successfully.');
+      handleCloseManageModal();
+      fetchAssignedSubjects();
+      setRefreshTrigger(prev => prev + 1);
+    } catch (err) {
+      console.error('Failed to manage allocation', err);
+      setManageModal(prev => ({
+        ...prev,
+        submitting: false,
+        error: err.response?.data?.message || err.message || 'Failed to update subject allocation.'
+      }));
+    }
+  };
+
   if (loading) return <div className="p-8 text-center text-slate-500">Loading data...</div>;
 
   const filteredAssignedData = assignedSubjectsData.filter(item => {
@@ -397,6 +470,239 @@ export default function Evaluators() {
         </div>
       )}
 
+      {/* Manage Subject Allocation Modal (Reassign / Unassign) */}
+      {manageModal.isOpen && manageModal.item && (
+        <div className="fixed inset-0 z-[105] flex items-center justify-center bg-slate-900/50 backdrop-blur-sm animate-fadeIn p-4">
+          <div className="bg-white rounded-xl shadow-2xl w-full max-w-xl overflow-hidden animate-slide-up flex flex-col max-h-[92vh]">
+            {/* Modal Header */}
+            <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-gradient-to-r from-slate-50 to-indigo-50/40">
+              <div className="flex items-center gap-3">
+                <div className="p-2 bg-indigo-100 text-indigo-700 rounded-lg">
+                  <ArrowRightLeft className="h-5 w-5" />
+                </div>
+                <div>
+                  <h3 className="font-bold text-slate-800 text-lg">Manage Subject Allocation</h3>
+                  <p className="text-xs text-slate-500">
+                    Transfer to another evaluator or unassign back to pool
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={handleCloseManageModal}
+                disabled={manageModal.submitting}
+                className="text-slate-400 hover:text-slate-600 transition-colors p-2 hover:bg-slate-100 rounded-full cursor-pointer disabled:opacity-50"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            {/* Modal Form Content */}
+            <form onSubmit={handleSubmitManageAllocation} className="flex flex-col flex-1 overflow-y-auto">
+              <div className="p-6 space-y-5">
+                {/* Error Banner */}
+                {manageModal.error && (
+                  <div className="bg-red-50 border border-red-200 rounded-lg p-3.5 flex items-start gap-2.5 text-red-700 text-sm animate-fadeIn">
+                    <AlertCircle className="h-5 w-5 shrink-0 mt-0.5 text-red-500" />
+                    <div className="flex-1 font-medium">{manageModal.error}</div>
+                  </div>
+                )}
+
+                {/* Current Subject & Evaluator Info Card */}
+                <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
+                  <div className="flex items-center justify-between border-b border-slate-200/80 pb-2.5">
+                    <div>
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Current Evaluator</span>
+                      <p className="text-sm font-bold text-slate-800">{manageModal.item.evaluatorName}</p>
+                      <p className="text-xs text-slate-500">{manageModal.item.evaluatorRegdNo}</p>
+                    </div>
+                    <span className={`px-2.5 py-1 rounded-full text-xs font-bold ${
+                      manageModal.item._id.mode === 'Supply' ? 'bg-orange-100 text-orange-800' : 'bg-blue-100 text-blue-800'
+                    }`}>
+                      {manageModal.item._id.mode || 'Regular'}
+                    </span>
+                  </div>
+
+                  <div>
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Subject</span>
+                    <p className="text-sm font-semibold text-slate-800">
+                      {manageModal.item.subjectName || manageModal.item._id.groupSubjectName || 'Unknown Subject'}
+                    </p>
+                  </div>
+
+                  {/* Record Metrics */}
+                  <div className="grid grid-cols-3 gap-2 pt-1 text-center">
+                    <div className="bg-white border border-slate-200 rounded-lg py-2 px-1">
+                      <div className="text-xs text-slate-500">Total Records</div>
+                      <div className="text-base font-bold text-slate-800">{manageModal.item.students?.length || 0}</div>
+                    </div>
+                    <div className="bg-white border border-slate-200 rounded-lg py-2 px-1">
+                      <div className="text-xs text-slate-500">Evaluated</div>
+                      <div className="text-base font-bold text-emerald-600">{manageModal.item.evaluatedCount || 0}</div>
+                    </div>
+                    <div className="bg-white border border-slate-200 rounded-lg py-2 px-1">
+                      <div className="text-xs text-slate-500">Pending</div>
+                      <div className="text-base font-bold text-amber-600">
+                        {Math.max(0, (manageModal.item.students?.length || 0) - (manageModal.item.evaluatedCount || 0))}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Action Type Toggle */}
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-2">
+                    Select Operation
+                  </label>
+                  <div className="grid grid-cols-2 gap-3">
+                    <button
+                      type="button"
+                      onClick={() => setManageModal(prev => ({ ...prev, actionType: 'TRANSFER', error: '' }))}
+                      className={`flex flex-col items-center justify-center p-3 rounded-xl border text-center transition-all cursor-pointer ${
+                        manageModal.actionType === 'TRANSFER'
+                          ? 'border-indigo-600 bg-indigo-50/60 text-indigo-900 shadow-sm ring-1 ring-indigo-600'
+                          : 'border-slate-200 bg-white hover:bg-slate-50 text-slate-600'
+                      }`}
+                    >
+                      <ArrowRightLeft className={`h-5 w-5 mb-1 ${manageModal.actionType === 'TRANSFER' ? 'text-indigo-600' : 'text-slate-400'}`} />
+                      <span className="text-sm font-bold">Transfer Subject</span>
+                      <span className="text-[11px] text-slate-500 mt-0.5">Move directly to another faculty</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setManageModal(prev => ({ ...prev, actionType: 'UNASSIGN', error: '' }))}
+                      className={`flex flex-col items-center justify-center p-3 rounded-xl border text-center transition-all cursor-pointer ${
+                        manageModal.actionType === 'UNASSIGN'
+                          ? 'border-rose-600 bg-rose-50/60 text-rose-900 shadow-sm ring-1 ring-rose-600'
+                          : 'border-slate-200 bg-white hover:bg-slate-50 text-slate-600'
+                      }`}
+                    >
+                      <UserMinus className={`h-5 w-5 mb-1 ${manageModal.actionType === 'UNASSIGN' ? 'text-rose-600' : 'text-slate-400'}`} />
+                      <span className="text-sm font-bold">Unassign Subject</span>
+                      <span className="text-[11px] text-slate-500 mt-0.5">Return records to unallocated pool</span>
+                    </button>
+                  </div>
+                </div>
+
+                {/* TRANSFER Fields */}
+                {manageModal.actionType === 'TRANSFER' && (
+                  <div className="space-y-4 pt-1 animate-fadeIn">
+                    <div>
+                      <label className="block text-sm font-semibold text-slate-700 mb-1.5">
+                        Target Evaluator <span className="text-red-500">*</span>
+                      </label>
+                      <select
+                        required
+                        value={manageModal.targetEvaluatorId}
+                        onChange={e => setManageModal(prev => ({ ...prev, targetEvaluatorId: e.target.value }))}
+                        className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 text-slate-800"
+                      >
+                        <option value="">-- Choose New Evaluator --</option>
+                        {evaluators
+                          .filter(ev => String(ev._id) !== String(manageModal.item._id.evaluatorId))
+                          .map(ev => (
+                            <option key={ev._id} value={ev._id}>
+                              {ev.fullName} ({ev.regdNo || 'No ID'})
+                            </option>
+                          ))}
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-semibold text-slate-700 mb-1.5">
+                        Evaluation Deadline <span className="text-xs text-slate-400 font-normal">(Optional, updates deadline for transferred records)</span>
+                      </label>
+                      <input
+                        type="date"
+                        value={manageModal.valuationDeadline}
+                        onChange={e => setManageModal(prev => ({ ...prev, valuationDeadline: e.target.value }))}
+                        className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 text-slate-800"
+                      />
+                    </div>
+                  </div>
+                )}
+
+                {/* UNASSIGN Notice */}
+                {manageModal.actionType === 'UNASSIGN' && (
+                  <div className="bg-amber-50 border border-amber-200 rounded-lg p-3.5 text-amber-900 text-xs leading-relaxed animate-fadeIn">
+                    <p className="font-semibold mb-1 flex items-center gap-1.5 text-amber-800">
+                      <AlertCircle className="h-4 w-4 shrink-0 text-amber-600" />
+                      Notice regarding Unassignment:
+                    </p>
+                    All pending and submitted records for this subject will be detached from {manageModal.item.evaluatorName} and returned to the pool. They will immediately become available for reallocation under the "Subject Allocation" tab.
+                  </div>
+                )}
+
+                {/* Evaluated Records Protection Warning & Checkbox */}
+                {(manageModal.item.evaluatedCount || 0) > 0 && (
+                  <div className="border border-amber-200 bg-amber-50/50 rounded-xl p-3.5 space-y-2.5">
+                    <div className="flex items-start gap-2">
+                      <ShieldAlert className="h-5 w-5 text-amber-600 shrink-0 mt-0.5" />
+                      <div className="text-xs text-amber-900 leading-normal">
+                        <span className="font-bold">Evaluation Protection: </span>
+                        <span>
+                          {manageModal.item.evaluatedCount} record(s) have already been marked as <b>Evaluated</b>. By default, completed evaluations are kept with {manageModal.item.evaluatorName} to protect student grades.
+                        </span>
+                      </div>
+                    </div>
+                    <label className="flex items-center gap-2.5 pt-1 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={manageModal.includeEvaluated}
+                        onChange={e => setManageModal(prev => ({ ...prev, includeEvaluated: e.target.checked }))}
+                        className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer"
+                      />
+                      <span className="text-xs font-semibold text-slate-700">
+                        Include {manageModal.item.evaluatedCount} already evaluated record(s) as well
+                      </span>
+                    </label>
+                  </div>
+                )}
+              </div>
+
+              {/* Modal Footer */}
+              <div className="px-6 py-4 border-t border-slate-100 bg-slate-50 flex items-center justify-end gap-3 mt-auto">
+                <button
+                  type="button"
+                  onClick={handleCloseManageModal}
+                  disabled={manageModal.submitting}
+                  className="px-4 py-2 bg-white border border-slate-300 text-slate-700 rounded-lg hover:bg-slate-50 font-medium text-sm transition-colors cursor-pointer disabled:opacity-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={manageModal.submitting || (manageModal.actionType === 'TRANSFER' && !manageModal.targetEvaluatorId)}
+                  className={`px-5 py-2 text-white font-bold text-sm rounded-lg shadow-sm transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50 ${
+                    manageModal.actionType === 'UNASSIGN'
+                      ? 'bg-rose-600 hover:bg-rose-700'
+                      : 'bg-indigo-600 hover:bg-indigo-700'
+                  }`}
+                >
+                  {manageModal.submitting ? (
+                    <>
+                      <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
+                      <span>Processing...</span>
+                    </>
+                  ) : manageModal.actionType === 'UNASSIGN' ? (
+                    <>
+                      <UserMinus className="h-4 w-4" />
+                      <span>Confirm Unassign</span>
+                    </>
+                  ) : (
+                    <>
+                      <ArrowRightLeft className="h-4 w-4" />
+                      <span>Confirm Transfer</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
       {/* Reset Confirmation Modal */}
       {showResetConfirmModal && (
         <div className="fixed inset-0 z-[110] flex items-center justify-center bg-slate-900/50 backdrop-blur-sm animate-fadeIn p-4">
@@ -436,7 +742,7 @@ export default function Evaluators() {
 
       {showActivity && (
         <ActivityFeed
-          actionTypes={['CREATE_EVALUATOR', 'ALLOCATE_EVALUATOR']}
+          actionTypes={['CREATE_EVALUATOR', 'ALLOCATE_EVALUATOR', 'MANAGE_SUBJECT_ALLOCATION']}
           onClose={() => setShowActivity(false)}
           refreshTrigger={refreshTrigger}
         />
@@ -948,24 +1254,41 @@ export default function Evaluators() {
                           <p className="text-xs text-slate-500">{item.evaluatorRegdNo}</p>
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap text-center">
-                          <span className="inline-flex items-center justify-center bg-slate-100 text-slate-700 font-bold px-3 py-1 rounded-full text-sm">
-                            {item.students?.length || 0}
-                          </span>
+                          <div className="flex flex-col items-center justify-center gap-1">
+                            <span className="inline-flex items-center justify-center bg-slate-100 text-slate-700 font-bold px-3 py-1 rounded-full text-sm">
+                              {item.students?.length || 0}
+                            </span>
+                            {item.evaluatedCount > 0 && (
+                              <span className="inline-flex items-center justify-center bg-emerald-50 text-emerald-700 font-semibold px-2 py-0.5 rounded text-[11px]" title={`${item.evaluatedCount} evaluated records`}>
+                                {item.evaluatedCount} evaluated
+                              </span>
+                            )}
+                          </div>
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap text-center">
-                          <button
-                            title="View all students"
-                            onClick={() => setViewStudentsModal({
-                              isOpen: true,
-                              evaluatorName: item.evaluatorName,
-                              subjectName: item.subjectName || item._id.groupSubjectName || 'Unknown Subject',
-                              students: [...(item.students || [])].sort((a, b) => (a.regdNo || '').localeCompare(b.regdNo || ''))
-                            })}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-teal-50 text-teal-700 hover:bg-teal-100 rounded-md font-medium text-sm transition-colors cursor-pointer"
-                          >
-                            <Eye className="h-4 w-4" />
-
-                          </button>
+                          <div className="flex items-center justify-center gap-2">
+                            <button
+                              title="View all students"
+                              onClick={() => setViewStudentsModal({
+                                isOpen: true,
+                                evaluatorName: item.evaluatorName,
+                                subjectName: item.subjectName || item._id.groupSubjectName || 'Unknown Subject',
+                                students: [...(item.students || [])].sort((a, b) => (a.regdNo || '').localeCompare(b.regdNo || ''))
+                              })}
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-teal-50 text-teal-700 hover:bg-teal-100 rounded-md font-medium text-xs transition-colors cursor-pointer"
+                            >
+                              <Eye className="h-3.5 w-3.5" />
+                              <span>View</span>
+                            </button>
+                            <button
+                              title="Reassign or Unassign Subject"
+                              onClick={() => handleOpenManageModal(item)}
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 rounded-md font-medium text-xs transition-colors cursor-pointer"
+                            >
+                              <ArrowRightLeft className="h-3.5 w-3.5" />
+                              <span>Reassign</span>
+                            </button>
+                          </div>
                         </td>
                       </tr>
                     ))

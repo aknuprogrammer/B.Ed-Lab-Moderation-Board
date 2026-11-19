@@ -54,6 +54,7 @@ router.get('/subjects-with-submissions', adminController.getSubjectsWithSubmissi
 router.get('/evaluator-assignments-grouped', adminController.getEvaluatorAssignmentsGrouped);
 router.post('/allocate-subject-bulk', adminController.allocateSubjectBulk);
 router.post('/extend-evaluator-deadline', adminController.extendEvaluatorDeadline);
+router.post('/evaluators/manage-subject-allocation', adminController.manageSubjectAllocation);
 
 router.get('/backlog-candidates', adminController.getBacklogCandidates);
 router.post('/bulk-assign-backlogs', adminController.bulkAssignBacklogs);
