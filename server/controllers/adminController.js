@@ -778,10 +778,11 @@ exports.manageSubjectAllocation = async (req, res) => {
   try {
     const result = await evaluatorAdminService.manageSubjectAllocation(req.body);
 
+    const action = (req.body.action || req.body.actionType || '').toUpperCase();
     activityLogService.logActivity({
       userId: req.user._id,
       userRole: req.user.role,
-      actionType: req.body.action === 'UNASSIGN' ? 'UNASSIGN_EVALUATOR' : 'TRANSFER_EVALUATOR',
+      actionType: action === 'UNASSIGN' ? 'UNASSIGN_EVALUATOR' : 'TRANSFER_EVALUATOR',
       details: {
         ...req.body,
         description: result.message,
