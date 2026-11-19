@@ -206,7 +206,7 @@ const AssignmentTable = ({
                   <td className="px-4 py-2.5 text-slate-700 whitespace-nowrap text-sm">
                     <div className="flex items-center gap-2">
                       {new Date(assignment.deadline).toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' })}
-                      {onEditDeadline && (assignment.status === 'Pending' || assignment.isAbsent) && (
+                      {onEditDeadline && (assignment.status === 'Pending' || assignment.isAbsent || assignment.score === 0 || assignment.score === '0' || assignment.score === null || assignment.score === undefined) && (
                         <button
                           onClick={() => onEditDeadline(assignment)}
                           className="text-slate-400 hover:text-teal-600 transition-colors cursor-pointer p-1"
@@ -224,7 +224,7 @@ const AssignmentTable = ({
                       ) : (
                         <span className="text-slate-400 italic text-xs">Not Set</span>
                       )}
-                      {onEditSuggestedDeadline && (assignment.status === 'Pending' || assignment.isAbsent) && (
+                      {onEditSuggestedDeadline && (assignment.status === 'Pending' || assignment.isAbsent || assignment.score === 0 || assignment.score === '0' || assignment.score === null || assignment.score === undefined) && (
                         <button
                           onClick={() => onEditSuggestedDeadline(assignment)}
                           className="text-slate-400 hover:text-teal-600 transition-colors cursor-pointer p-1"
@@ -256,9 +256,12 @@ const AssignmentTable = ({
                         }
 
                         if (assignment.status === 'Evaluated' && !assignment.isAbsent) {
+                          const isZero = assignment.score === 0 || assignment.score === '0' || assignment.score === null || assignment.score === undefined || assignment.score === '';
                           return (
-                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-green-100 text-green-800">
-                              Evaluated
+                            <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold ${
+                              isZero ? 'bg-rose-100 text-rose-800 border border-rose-200' : 'bg-green-100 text-green-800'
+                            }`}>
+                              {isZero ? 'Evaluated (0 Marks)' : `Evaluated (${assignment.score})`}
                             </span>
                           );
                         }
@@ -680,7 +683,13 @@ const Assignments = () => {
       if (listCollege && a.studentId?.collegeId?._id !== listCollege) return false;
       if (listCourse && a.studentId?.courseId?._id !== listCourse) return false;
       if (listSemester && String(a.subjectId?.semester) !== String(listSemester)) return false;
-      if (listStatus && a.status !== listStatus) return false;
+
+      if (listStatus === 'ZeroMarks') {
+        const isZero = (a.status === 'Evaluated' && (a.score === 0 || a.score === '0' || a.score === null || a.score === undefined || a.score === '')) || a.isAbsent === true;
+        if (!isZero) return false;
+      } else if (listStatus && a.status !== listStatus) {
+        return false;
+      }
 
       // Search filter
       if (listSearch) {
@@ -1230,6 +1239,7 @@ const Assignments = () => {
                     <option value="Pending">Pending</option>
                     <option value="Submitted">Submitted</option>
                     <option value="Evaluated">Evaluated</option>
+                    <option value="ZeroMarks">Zero (0) Marks / Absent</option>
                   </select>
                 </div>
 

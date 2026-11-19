@@ -280,17 +280,17 @@ exports.getEvaluatorAssignmentsGrouped = async (req, res) => {
 
 exports.resetEvaluation = async (req, res) => {
   try {
-    const { assignmentId, submissionDeadline } = req.body;
+    const { assignmentId, submissionDeadline, suggestedMarksDeadline } = req.body;
     if (!assignmentId) return res.status(400).json({ message: 'Assignment ID is required' });
 
-    const result = await evaluatorAdminService.resetEvaluation(assignmentId, submissionDeadline);
+    const result = await evaluatorAdminService.resetEvaluation(assignmentId, submissionDeadline, suggestedMarksDeadline);
     
     activityLogService.logActivity({
       userId: req.user._id,
       userRole: req.user.role,
       actionType: 'UPDATE_EVALUATION',
       entityType: 'Assignment',
-      details: { description: `Reset evaluation for assignment ${assignmentId} to allow student submission.` }
+      details: { description: `Reset evaluation for assignment ${assignmentId} to allow student submission and set deadlines.` }
     }).catch(err => console.error("Activity logging failed:", err));
 
     res.status(200).json(result);
@@ -301,19 +301,19 @@ exports.resetEvaluation = async (req, res) => {
 
 exports.bulkResetEvaluation = async (req, res) => {
   try {
-    const { assignmentIds, submissionDeadline } = req.body;
+    const { assignmentIds, submissionDeadline, suggestedMarksDeadline } = req.body;
     if (!assignmentIds || !Array.isArray(assignmentIds)) {
       return res.status(400).json({ message: 'Valid assignment IDs array is required' });
     }
 
-    const result = await evaluatorAdminService.bulkResetEvaluation(assignmentIds, submissionDeadline);
+    const result = await evaluatorAdminService.bulkResetEvaluation(assignmentIds, submissionDeadline, suggestedMarksDeadline);
     
     activityLogService.logActivity({
       userId: req.user._id,
       userRole: req.user.role,
       actionType: 'UPDATE_EVALUATION',
       entityType: 'Assignment',
-      details: { description: `Bulk reset evaluation for ${assignmentIds.length} assignments to allow student submission.` }
+      details: { description: `Bulk reset evaluation for ${assignmentIds.length} assignments to allow student submission and set deadlines.` }
     }).catch(err => console.error("Activity logging failed:", err));
 
     res.status(200).json(result);

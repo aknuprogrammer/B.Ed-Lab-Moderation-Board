@@ -127,7 +127,6 @@ const AssignmentTable = ({ title, data, currentPage, setCurrentPage, handleGener
                   </td>
                   <td className="hidden sm:table-cell px-6 py-4">
                     {(() => {
-                      const isSubmitted = !!assignment.filePath || assignment.status === 'Submitted' || (assignment.status === 'Evaluated' && !assignment.isAbsent);
                       let isDeadlinePassed = false;
                       if (assignment.deadline) {
                         const d = new Date(assignment.deadline);
@@ -135,7 +134,31 @@ const AssignmentTable = ({ title, data, currentPage, setCurrentPage, handleGener
                         isDeadlinePassed = new Date() > d;
                       }
 
+                      const isZeroMarks = assignment.score === 0 || assignment.score === '0' || assignment.score === null || assignment.score === undefined || !assignment.filePath || assignment.isAbsent;
+                      const isEligibleZeroReupload = (assignment.status === 'Evaluated' || assignment.isAbsent) && isZeroMarks && !isDeadlinePassed;
+                      const isSubmitted = !!assignment.filePath || assignment.status === 'Submitted' || (assignment.status === 'Evaluated' && !assignment.isAbsent && !isZeroMarks);
+
+                      if (isEligibleZeroReupload) {
+                        return (
+                          <div className="flex flex-col gap-0.5 items-start">
+                            <span className="inline-flex items-center w-max px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-300 animate-pulse">
+                              0 Marks (Upload Allowed)
+                            </span>
+                            <span className="text-[11px] text-teal-700 font-semibold">
+                              Deadline Extended
+                            </span>
+                          </div>
+                        );
+                      }
+
                       if (assignment.status === 'Evaluated' && !assignment.isAbsent) {
+                        if (isZeroMarks) {
+                          return (
+                            <span className="inline-flex items-center w-max px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-100 text-rose-800 border border-rose-200">
+                              Evaluated (0 Marks)
+                            </span>
+                          );
+                        }
                         return (
                           <span className="inline-flex items-center w-max px-2.5 py-0.5 rounded-full text-xs font-semibold bg-green-100 text-green-800">
                             Evaluated
@@ -198,7 +221,10 @@ const AssignmentTable = ({ title, data, currentPage, setCurrentPage, handleGener
                         deadlineDate.setHours(23, 59, 59, 999);
                         isPastDeadline = new Date() > deadlineDate;
                       }
-                      const isLocked = assignment.status === 'Evaluated' || isPastDeadline;
+
+                      const isZeroMarks = assignment.score === 0 || assignment.score === '0' || assignment.score === null || assignment.score === undefined || !assignment.filePath || assignment.isAbsent;
+                      const isEligibleZeroReupload = (assignment.status === 'Evaluated' || assignment.isAbsent) && isZeroMarks && !isPastDeadline;
+                      const isLocked = (assignment.status === 'Evaluated' && !isEligibleZeroReupload) || isPastDeadline;
 
                       return (
                         <div className="flex flex-col sm:flex-row gap-2 justify-end items-center">
@@ -229,13 +255,16 @@ const AssignmentTable = ({ title, data, currentPage, setCurrentPage, handleGener
                                   : 'bg-teal-600 hover:bg-teal-700 text-white shadow-sm cursor-pointer'
                               }`}
                             disabled={isLocked}
-                            title={isPastDeadline && assignment.status !== 'Evaluated' ? "Deadline has passed" : ""}
+                            title={isPastDeadline ? "Deadline has passed" : isEligibleZeroReupload ? "Deadline extended: You can upload your record" : ""}
                           >
                             <Upload className="h-3 w-3 mr-1.5" />
                             {(() => {
                               if (isLocked) return 'Locked';
                               if (assignment.status === 'Submitted') {
                                 return 'Update';
+                              }
+                              if (isEligibleZeroReupload && assignment.filePath) {
+                                return 'Re-upload PDF';
                               }
                               return 'Upload PDF';
                             })()}

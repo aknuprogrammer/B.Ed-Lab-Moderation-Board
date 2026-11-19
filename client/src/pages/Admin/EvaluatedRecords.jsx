@@ -112,6 +112,7 @@ const EvaluatedRecords = () => {
   const [selectedRecordIds, setSelectedRecordIds] = useState([]);
   const [resetModalData, setResetModalData] = useState({ open: false, type: '', payload: null });
   const [resetDeadline, setResetDeadline] = useState('');
+  const [resetSuggestedDeadline, setResetSuggestedDeadline] = useState('');
 
   useEffect(() => {
     if (toastMessage) {
@@ -158,12 +159,14 @@ const EvaluatedRecords = () => {
   const handleResetEvaluation = (assignmentId) => {
     setResetModalData({ open: true, type: 'single', payload: assignmentId });
     setResetDeadline('');
+    setResetSuggestedDeadline('');
   };
 
   const handleBulkResetEvaluation = () => {
     if (selectedRecordIds.length === 0) return;
     setResetModalData({ open: true, type: 'bulk', payload: selectedRecordIds });
     setResetDeadline('');
+    setResetSuggestedDeadline('');
   };
 
   const submitResetEvaluation = async () => {
@@ -175,13 +178,21 @@ const EvaluatedRecords = () => {
     try {
       if (resetModalData.type === 'single') {
         const res = await axios.post(`${API_BASE_URL}/api/admin/reset-evaluation`, 
-          { assignmentId: resetModalData.payload, submissionDeadline: resetDeadline }, 
+          { 
+            assignmentId: resetModalData.payload, 
+            submissionDeadline: resetDeadline,
+            suggestedMarksDeadline: resetSuggestedDeadline || null
+          }, 
           { headers: { Authorization: `Bearer ${localStorage.getItem('token')}` } }
         );
         setToastMessage(res.data.message || 'Evaluation reset successfully.');
       } else if (resetModalData.type === 'bulk') {
         const res = await axios.post(`${API_BASE_URL}/api/admin/bulk-reset-evaluation`, 
-          { assignmentIds: resetModalData.payload, submissionDeadline: resetDeadline }, 
+          { 
+            assignmentIds: resetModalData.payload, 
+            submissionDeadline: resetDeadline,
+            suggestedMarksDeadline: resetSuggestedDeadline || null
+          }, 
           { headers: { Authorization: `Bearer ${localStorage.getItem('token')}` } }
         );
         setToastMessage(res.data.message || 'Bulk evaluation reset successfully.');
@@ -653,7 +664,7 @@ const EvaluatedRecords = () => {
                     className="flex items-center justify-center px-3 py-1.5 rounded-md text-xs font-semibold shadow-sm transition-all whitespace-nowrap bg-rose-600 hover:bg-rose-700 text-white cursor-pointer"
                   >
                     <RefreshCw className="h-3.5 w-3.5 mr-1.5" />
-                    Reset Selected ({selectedRecordIds.length})
+                    Reset & Give Deadlines ({selectedRecordIds.length})
                   </button>
                 )}
                 <button
@@ -1156,17 +1167,35 @@ const EvaluatedRecords = () => {
               <p className="text-sm text-slate-600 mb-4">
                 Are you sure you want to reset {resetModalData.type === 'bulk' ? `these ${resetModalData.payload.length} evaluations` : 'this evaluation'}?
                 <br /><br />
-                Please select a new submission deadline for the student(s) to submit their records.
+                Please select the new submission and suggested marks deadlines to allow the student(s) to resubmit their records.
               </p>
-              <div className="mb-4">
-                <label className="block text-sm font-medium text-slate-700 mb-1">New Submission Deadline <span className="text-red-500">*</span></label>
-                <input
-                  type="date"
-                  required
-                  className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500"
-                  value={resetDeadline}
-                  onChange={(e) => setResetDeadline(e.target.value)}
-                />
+              <div className="space-y-4 mb-4">
+                <div>
+                  <label className="block text-sm font-semibold text-slate-700 mb-1">
+                    New Submission Deadline <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    type="date"
+                    required
+                    className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 text-slate-800"
+                    value={resetDeadline}
+                    onChange={(e) => setResetDeadline(e.target.value)}
+                  />
+                  <p className="text-[11px] text-slate-400 mt-1">Deadline for students to upload / submit records</p>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-semibold text-slate-700 mb-1">
+                    New Suggested Marks Deadline <span className="text-xs text-slate-400 font-normal">(Optional)</span>
+                  </label>
+                  <input
+                    type="date"
+                    className="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 text-slate-800"
+                    value={resetSuggestedDeadline}
+                    onChange={(e) => setResetSuggestedDeadline(e.target.value)}
+                  />
+                  <p className="text-[11px] text-slate-400 mt-1">Deadline for colleges to provide suggested marks</p>
+                </div>
               </div>
               <div className="flex justify-end gap-3 mt-6">
                 <button

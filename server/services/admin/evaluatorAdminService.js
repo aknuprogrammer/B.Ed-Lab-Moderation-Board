@@ -833,7 +833,7 @@ exports.resetAllAllocations = async () => {
   };
 };
 
-exports.resetEvaluation = async (assignmentId, submissionDeadline) => {
+exports.resetEvaluation = async (assignmentId, submissionDeadline, suggestedMarksDeadline) => {
   const assignment = await Assignment.findById(assignmentId);
   if (!assignment) {
     throw new AppError('Assignment not found.', 404);
@@ -847,9 +847,13 @@ exports.resetEvaluation = async (assignmentId, submissionDeadline) => {
   assignment.valuationDeadline = null;
   assignment.filePath = null;
   assignment.submittedAt = null;
+  assignment.isAbsent = false;
 
   if (submissionDeadline) {
     assignment.deadline = new Date(submissionDeadline);
+  }
+  if (suggestedMarksDeadline) {
+    assignment.suggestedMarksDeadline = new Date(suggestedMarksDeadline);
   }
 
   await assignment.save();
@@ -857,7 +861,7 @@ exports.resetEvaluation = async (assignmentId, submissionDeadline) => {
   return { message: 'Evaluation reset successfully. Student can now submit record.' };
 };
 
-exports.bulkResetEvaluation = async (assignmentIds, submissionDeadline) => {
+exports.bulkResetEvaluation = async (assignmentIds, submissionDeadline, suggestedMarksDeadline) => {
   const updateFields = {
     status: 'Pending',
     score: null,
@@ -865,11 +869,15 @@ exports.bulkResetEvaluation = async (assignmentIds, submissionDeadline) => {
     evaluatorId: null,
     valuationDeadline: null,
     filePath: null,
-    submittedAt: null
+    submittedAt: null,
+    isAbsent: false
   };
 
   if (submissionDeadline) {
     updateFields.deadline = new Date(submissionDeadline);
+  }
+  if (suggestedMarksDeadline) {
+    updateFields.suggestedMarksDeadline = new Date(suggestedMarksDeadline);
   }
 
   const result = await Assignment.updateMany(

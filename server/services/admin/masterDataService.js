@@ -955,7 +955,7 @@ exports.bulkUpdateAssignmentDeadlines = async ({ assignmentIds, deadline, sugges
     { $set: updateFields }
   );
 
-  // If deadline was extended to present or future, automatically restore any auto-marked absent records
+  // If deadline was extended to present or future, automatically restore any auto-marked absent records and zero-mark evaluated records
   if (shouldResetAbsent) {
     await Assignment.updateMany(
       {
@@ -966,11 +966,30 @@ exports.bulkUpdateAssignmentDeadlines = async ({ assignmentIds, deadline, sugges
       {
         $set: {
           status: 'Pending',
-          isAbsent: false
+          isAbsent: false,
+          score: null
         },
         $unset: {
           feedback: "",
           studentNote: ""
+        }
+      }
+    );
+
+    await Assignment.updateMany(
+      {
+        _id: { $in: assignmentIds },
+        status: 'Evaluated',
+        $or: [{ score: 0 }, { score: '0' }, { score: null }, { score: { $exists: false } }, { isAbsent: true }]
+      },
+      {
+        $set: {
+          status: 'Pending',
+          score: null,
+          feedback: null,
+          filePath: null,
+          submittedAt: null,
+          isAbsent: false
         }
       }
     );

@@ -30,8 +30,14 @@ exports.getMyAssignments = async (user) => {
       return true;
     }
     
-    if (assignment.mode === 'Supply' && assignment.status !== 'Evaluated') {
-      return true;
+    if (assignment.mode === 'Supply') {
+      if (assignment.status !== 'Evaluated') return true;
+      const isZero = assignment.score === 0 || assignment.score === '0' || assignment.score === null || !assignment.filePath || assignment.isAbsent;
+      if (isZero && assignment.deadline) {
+        const d = new Date(assignment.deadline);
+        d.setHours(23, 59, 59, 999);
+        if (new Date() <= d) return true;
+      }
     }
     
     return false;
@@ -64,7 +70,15 @@ exports.submitAssignment = async ({ assignmentId, file, user, note, extractedTex
     throw new AppError(`File size exceeds the limit. ${isEligibleFor5MB ? 'Max 5MB allowed for this group subject.' : 'Max 3MB allowed for this subject.'}`, 400);
   }
 
-  if (assignment.status === 'Evaluated' && !assignment.isAbsent) {
+  const isZeroMarksOrNoFile = assignment.score === 0 || assignment.score === '0' || assignment.score === null || assignment.score === undefined || !assignment.filePath || assignment.isAbsent;
+  const isDeadlineValid = (() => {
+    if (!assignment.deadline) return true;
+    const d = new Date(assignment.deadline);
+    d.setHours(23, 59, 59, 999);
+    return new Date() <= d;
+  })();
+
+  if (assignment.status === 'Evaluated' && !assignment.isAbsent && !(isZeroMarksOrNoFile && isDeadlineValid)) {
     if (fs.existsSync(file.path)) fs.unlinkSync(file.path);
     throw new AppError('Evaluation has already completed. You cannot change this record.', 400);
   }
@@ -114,6 +128,8 @@ exports.submitAssignment = async ({ assignmentId, file, user, note, extractedTex
   assignment.isAbsent = false;
   assignment.filePath = fileUrl;
   assignment.submittedAt = new Date();
+  assignment.score = null;
+  assignment.feedback = null;
   if (note) assignment.studentNote = note;
   
   const effectiveQr = qrData || clientExtractedText;
