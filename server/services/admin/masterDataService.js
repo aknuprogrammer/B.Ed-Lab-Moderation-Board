@@ -255,7 +255,13 @@ exports.uploadMasterData = async ({ type, semester, academicYear, file }) => {
                 aliasName: row['alias name']?.trim(),
                 maxMarks: Number(row['max marks']) || 0,
                 subPassMarks: Number(row['sub pass marks'] || row['subject pass marks'] || row['pass marks']) || 0,
-                semester: semester || row['semester']?.toString()?.trim() || ''
+                semester: semester || row['semester']?.toString()?.trim() || '',
+                ...(row['default pages'] || row['no. of pages'] || row['pages']
+                  ? { defaultPages: Number(row['default pages'] || row['no. of pages'] || row['pages']) || undefined }
+                  : {}),
+                ...(row['page size']
+                  ? { pageSize: row['page size'].toString().trim().toUpperCase() === 'LEGAL' ? 'LEGAL' : 'A4' }
+                  : {})
               }
             },
             upsert: true

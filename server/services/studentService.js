@@ -61,13 +61,20 @@ exports.submitAssignment = async ({ assignmentId, file, user, note, extractedTex
 
   const isGroupSubject = !!assignment.groupSubjectName;
   const semester = String(assignment.subjectId?.semester || '');
+  const subCodeUpper = String(assignment.subjectId?.subCode || '').trim().toUpperCase();
+  const isLegalLargeRecord =
+    String(assignment.subjectId?.pageSize || '').trim().toUpperCase() === 'LEGAL' ||
+    (assignment.pagesRequired && assignment.pagesRequired >= 100) ||
+    subCodeUpper.includes('32A') ||
+    subCodeUpper.includes('32B');
   const isEligibleFor5MB = isGroupSubject || (assignment.pagesRequired && assignment.pagesRequired >= 25) || semester.includes('2') || semester.includes('3') || semester.includes('4');
-  
-  const MAX_SIZE = isEligibleFor5MB ? 5 * 1024 * 1024 : 3 * 1024 * 1024;
-  
+
+  const maxLimitMB = isLegalLargeRecord ? 25 : (isEligibleFor5MB ? 5 : 3);
+  const MAX_SIZE = maxLimitMB * 1024 * 1024;
+
   if (file.size > MAX_SIZE) {
     if (fs.existsSync(file.path)) fs.unlinkSync(file.path);
-    throw new AppError(`File size exceeds the limit. ${isEligibleFor5MB ? 'Max 5MB allowed for this group subject.' : 'Max 3MB allowed for this subject.'}`, 400);
+    throw new AppError(`File size exceeds the limit. Max ${maxLimitMB}MB allowed for this record.`, 400);
   }
 
   const isZeroMarksOrNoFile = assignment.score === 0 || assignment.score === '0' || assignment.score === null || assignment.score === undefined || !assignment.filePath || assignment.isAbsent;

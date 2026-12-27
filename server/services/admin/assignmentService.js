@@ -265,6 +265,8 @@ exports.getAssignments = async () => {
         'subjectId.semester': 1,
         'subjectId.maxMarks': 1,
         'subjectId.subPassMarks': 1,
+        'subjectId.defaultPages': 1,
+        'subjectId.pageSize': 1,
         'evaluatorId._id': 1,
         'evaluatorId.fullName': 1
       }

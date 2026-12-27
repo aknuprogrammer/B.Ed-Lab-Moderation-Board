@@ -50,6 +50,8 @@ const TAB_CONFIG = {
       { key: 'aliasName', header: 'Alias Name', optional: true },
       { key: 'maxMarks', header: 'Max Marks' },
       { key: 'subPassMarks', header: 'Pass Marks' },
+      { key: 'defaultPages', header: 'Pages', optional: true },
+      { key: 'pageSize', header: 'Page Size', optional: true },
     ],
   },
   groups: {

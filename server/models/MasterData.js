@@ -20,7 +20,9 @@ const subjectSchema = new mongoose.Schema({
   maxMarks:     { type: Number },
   subPassMarks: { type: Number },
   semester:     { type: String },
-  mappedPedagogy: { type: String } // e.g., 'pedagogy1Name' or 'pedagogy2Name'
+  mappedPedagogy: { type: String }, // e.g., 'pedagogy1Name' or 'pedagogy2Name'
+  defaultPages: { type: Number },
+  pageSize:     { type: String, enum: ['A4', 'LEGAL'], default: 'A4' }
 }, { timestamps: true });
 
 // Updated Group schema — matches the Excel layout shown in the image

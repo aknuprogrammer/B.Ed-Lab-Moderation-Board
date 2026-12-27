@@ -116,6 +116,13 @@ const AssignmentTable = ({ title, data, currentPage, setCurrentPage, handleGener
                     <div className="mt-2 flex items-center text-xs text-slate-500">
                       <FileText className="h-3 w-3 mr-1" />
                       {assignment.pagesRequired} Pages Required
+                      {(String(assignment.subjectId?.pageSize || '').toUpperCase() === 'LEGAL' ||
+                        String(assignment.subjectId?.subCode || '').toUpperCase().includes('32A') ||
+                        String(assignment.subjectId?.subCode || '').toUpperCase().includes('32B')) && (
+                        <span className="ml-1.5 px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200 text-[10px] font-semibold">
+                          Legal Size
+                        </span>
+                      )}
                     </div>
                   </td>
                   <td className="hidden sm:table-cell px-6 py-4">
@@ -316,12 +323,19 @@ const UploadRecordModal = ({ assignment, onClose, onSuccess }) => {
 
     const isGroupSubject = !!assignment.groupSubjectName;
     const semester = String(assignment.subjectId?.semester || '');
+    const subCodeUpper = String(assignment.subjectId?.subCode || '').trim().toUpperCase();
+    const isLegalLargeRecord =
+      String(assignment.subjectId?.pageSize || '').trim().toUpperCase() === 'LEGAL' ||
+      (assignment.pagesRequired && assignment.pagesRequired >= 100) ||
+      subCodeUpper.includes('32A') ||
+      subCodeUpper.includes('32B');
     const isEligibleFor5MB = isGroupSubject || (assignment.pagesRequired && assignment.pagesRequired >= 25) || semester.includes('2') || semester.includes('3') || semester.includes('4');
 
-    const MAX_SIZE = isEligibleFor5MB ? 5 * 1024 * 1024 : 3 * 1024 * 1024;
+    const maxLimitMB = isLegalLargeRecord ? 25 : (isEligibleFor5MB ? 5 : 3);
+    const MAX_SIZE = maxLimitMB * 1024 * 1024;
 
     if (selected.size > MAX_SIZE) {
-      setError(`File size exceeds the limit. ${isEligibleFor5MB ? 'Max 5MB allowed.' : 'Max 3MB allowed.'}`);
+      setError(`File size exceeds the limit. Max ${maxLimitMB}MB allowed.`);
       setFile(null);
       return;
     }
@@ -431,9 +445,16 @@ const UploadRecordModal = ({ assignment, onClose, onSuccess }) => {
                 {(() => {
                   const isGroupSubject = !!assignment.groupSubjectName;
                   const semester = String(assignment.subjectId?.semester || '');
+                  const subCodeUpper = String(assignment.subjectId?.subCode || '').trim().toUpperCase();
+                  const isLegalLargeRecord =
+                    String(assignment.subjectId?.pageSize || '').trim().toUpperCase() === 'LEGAL' ||
+                    (assignment.pagesRequired && assignment.pagesRequired >= 100) ||
+                    subCodeUpper.includes('32A') ||
+                    subCodeUpper.includes('32B');
                   const isEligibleFor5MB = isGroupSubject || (assignment.pagesRequired && assignment.pagesRequired >= 25) || semester.includes('2') || semester.includes('3') || semester.includes('4');
+                  const maxLimitMB = isLegalLargeRecord ? 25 : (isEligibleFor5MB ? 5 : 3);
                   return (
-                    <p className="text-xs text-slate-400">PDF up to {isEligibleFor5MB ? '5MB' : '3MB'}</p>
+                    <p className="text-xs text-slate-400">PDF up to {maxLimitMB}MB{isLegalLargeRecord ? ' (Legal Size)' : ''}</p>
                   );
                 })()}
               </div>

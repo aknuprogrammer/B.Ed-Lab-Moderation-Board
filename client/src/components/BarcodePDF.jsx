@@ -454,15 +454,22 @@ const BarcodePDF = ({ assignment, barcodeDataUrl, user }) => {
   const subCodeUpper = String(subjectCode || '').trim().toUpperCase();
   const rawSubName = String(assignment.subjectId?.subName || '').toLowerCase();
 
-  // The 26-page Teaching Observation Report format applies EXCLUSIVELY to P-ED-28A and P-ED-28B
-  // (Observation Record of Pedagogy I & II / ORP-I & ORP-II).
-  // Other subjects (including Micro Teaching Records P-ED-27A, P-ED-27B, etc.) follow the standard blank format.
-  const isTeachingObservationReport = subCodeUpper.includes('28A') || 
-                                      subCodeUpper.includes('28B') || 
-                                      subCodeUpper.includes('ORP') || 
+  // The 26-page Teaching Observation Report format applies to Observation Records:
+  // P-ED-28A, P-ED-28B (2nd Sem) and P-ED-33A, P-ED-33B (3rd Sem Peer Group Observation).
+  // All other subjects follow the standard blank continuation page format.
+  const isTeachingObservationReport = subCodeUpper.includes('28A') ||
+                                      subCodeUpper.includes('28B') ||
+                                      subCodeUpper.includes('33A') ||
+                                      subCodeUpper.includes('33B') ||
+                                      subCodeUpper.includes('ORP') ||
                                       rawSubName.includes('observation record');
 
-  const pagesCount = Math.max(1, Math.min(99, Math.floor(assignment.pagesRequired || 10)));
+  const isLegalPage = String(assignment.subjectId?.pageSize || '').trim().toUpperCase() === 'LEGAL' ||
+                      subCodeUpper.includes('32A') ||
+                      subCodeUpper.includes('32B');
+  const pdfPageSize = isLegalPage ? 'LEGAL' : 'A4';
+
+  const pagesCount = Math.max(1, Math.min(300, Math.floor(assignment.pagesRequired || assignment.subjectId?.defaultPages || 10)));
   const totalPages = isTeachingObservationReport ? 26 : (pagesCount + 1);
   const footerDate = formatFooterDate();
 
@@ -769,9 +776,9 @@ const BarcodePDF = ({ assignment, barcodeDataUrl, user }) => {
       continuationPages.push(renderReportPage5(rep, basePage + 5));
     }
   } else {
-    // Old format (Blank continuation pages)
+    // Standard format (Blank continuation pages)
     continuationPages = Array.from({ length: pagesCount }, (_, i) => (
-      <Page key={`blank-${i}`} size="A4" style={styles.pageCanvas}>
+      <Page key={`blank-${i}`} size={pdfPageSize} style={styles.pageCanvas}>
         <View style={styles.borderFrame}>
           <View style={styles.headerTopLeft}>
             <Text style={styles.titleLine}>{subjectCode} — {subjectName}</Text>
@@ -794,7 +801,7 @@ const BarcodePDF = ({ assignment, barcodeDataUrl, user }) => {
   return (
     <Document>
       {/* Page 1: Common Certificate Cover Page */}
-      <Page size="A4" style={styles.pageCanvas}>
+      <Page size={pdfPageSize} style={styles.pageCanvas}>
         <View style={styles.borderFrame}>
           {/* Top Header */}
           <View style={styles.headerTopLeft}>

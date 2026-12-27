@@ -188,14 +188,24 @@ exports.assignSubjects = async ({ studentIds, subjectIds, pagesRequired, academi
           evaluatorId = groupEvaluatorMap[assignedGroupName];
         }
 
-        const isObservationSub = (subject.subCode && (subject.subCode.includes('28A') || subject.subCode.includes('28B') || subject.subCode.includes('ORP'))) ||
-          (subject.subName && subject.subName.toLowerCase().includes('observation'));
+        const subCodeUpper = String(subject.subCode || '').trim().toUpperCase();
+        const subNameLower = String(subject.subName || '').trim().toLowerCase();
+        const isObservationSub =
+          subCodeUpper.includes('28A') ||
+          subCodeUpper.includes('28B') ||
+          subCodeUpper.includes('33A') ||
+          subCodeUpper.includes('33B') ||
+          subCodeUpper.includes('ORP') ||
+          subNameLower.includes('observation');
+        const resolvedPages = isObservationSub
+          ? 26
+          : (subject.defaultPages > 0 ? subject.defaultPages : pagesRequired);
 
         await Assignment.findOneAndUpdate(
           { studentId: student._id, subjectId: subject._id, mode: isBacklog ? 'Supply' : 'Regular' },
           {
             $set: {
-              pagesRequired: isObservationSub ? 26 : pagesRequired,
+              pagesRequired: resolvedPages,
               academicYear: academicYear || student.academicYear || '',
               deadline,
               createdBy,

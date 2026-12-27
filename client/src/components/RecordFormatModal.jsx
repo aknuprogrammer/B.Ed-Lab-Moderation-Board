@@ -12,7 +12,7 @@ const RecordFormatModal = ({ isOpen, onClose }) => {
 
   // Synchronize default subject name when subject type or semester changes
   useEffect(() => {
-    if (subjectType === 'PEDAGOGY') {
+    if (subjectType === 'PEDAGOGY' || subjectType === 'INTERNSHIP_LEGAL') {
       if (!subjectName.startsWith('PEDAGOGY OF')) {
         setSubjectName('PEDAGOGY OF ENGLISH');
       }
@@ -43,15 +43,26 @@ const RecordFormatModal = ({ isOpen, onClose }) => {
         setPdfUrl(null);
       }
 
+      const isInternship = subjectType === 'INTERNSHIP_LEGAL';
+      const isObs28 = subjectType === 'PEDAGOGY';
+      const isPedagogyChoice = isInternship || isObs28;
+      const previewPages = isInternship ? 150 : 30;
+      const previewSubCode = isInternship ? 'P-ED-32A' : (isObs28 ? 'P-ED-28A' : (semester === '3' ? 'P-ED-31C' : 'P-ED-10'));
+      const previewSubName = isPedagogyChoice
+        ? (isInternship ? `School Internship Record - ${subjectName}` : subjectName)
+        : (semester === '3' ? 'Learning Assessment Activity Record' : 'PERSPECTIVES IN EDUCATION');
+
       const mockAssignment = {
         _id: 'preview_123',
-        groupSubjectName: subjectType === 'PEDAGOGY' ? subjectName : null,
-        pagesRequired: 10,
+        groupSubjectName: isPedagogyChoice ? subjectName : null,
+        pagesRequired: isObs28 ? 26 : previewPages,
         subjectId: {
-          subCode: subjectType === 'PEDAGOGY' ? 'P-ED-28A' : 'P-ED-10',
-          subName: subjectType === 'PEDAGOGY' ? subjectName : 'PERSPECTIVES IN EDUCATION',
-          semester: semester,
-          studentChoice: subjectType === 'PEDAGOGY' ? 'C' : 'R'
+          subCode: previewSubCode,
+          subName: previewSubName,
+          semester: semester === '3' ? '2-1' : semester,
+          studentChoice: isPedagogyChoice ? 'C' : 'NC',
+          defaultPages: isObs28 ? 26 : previewPages,
+          pageSize: isInternship ? 'LEGAL' : 'A4'
         },
         studentId: {
           fullName: 'SAMPLE STUDENT NAME',
@@ -143,12 +154,13 @@ const RecordFormatModal = ({ isOpen, onClose }) => {
                 onChange={(e) => setSubjectType(e.target.value)}
                 className="px-3 py-1.5 border border-slate-300 rounded-md bg-white text-slate-800 font-medium focus:ring-2 focus:ring-teal-500 focus:outline-none"
               >
-                <option value="PEDAGOGY">Observation Records - P-ED-28A / 28B (26 Pages Teaching Observation Report)</option>
-                <option value="REGULAR">Regular / Micro Teaching / Other Records (Standard Format)</option>
+                <option value="PEDAGOGY">Observation Records - P-ED-28A / 28B & 33A / 33B (26 Pages A4 Teaching Observation Report)</option>
+                <option value="INTERNSHIP_LEGAL">School Internship Record - P-ED-32A / 32B (150 Legal Pages + Cover)</option>
+                <option value="REGULAR">Activity / Micro Teaching / Other Records (30 Blank A4 Pages + Cover)</option>
               </select>
             </div>
 
-            {subjectType === 'PEDAGOGY' && (
+            {(subjectType === 'PEDAGOGY' || subjectType === 'INTERNSHIP_LEGAL') && (
               <div>
                 <label className="block text-[11px] font-semibold text-slate-600 mb-1">Pedagogy Subject Title</label>
                 <select
@@ -204,9 +216,11 @@ const RecordFormatModal = ({ isOpen, onClose }) => {
           <div className="flex items-center space-x-2">
             <span className="font-semibold text-slate-700">Format Details:</span>
             <span>
-              {subjectType === 'PEDAGOGY' && (semester === '2' || semester === '3')
-                ? '26 Pages (1 Cover Page + 25 Teaching Observation Report Pages)'
-                : '11 Pages (1 Cover Page + 10 Blank Continuation Pages)'}
+              {subjectType === 'INTERNSHIP_LEGAL'
+                ? '151 Pages — Legal Size (1 Cover Page + 150 Blank Legal Pages)'
+                : subjectType === 'PEDAGOGY'
+                ? '26 Pages — A4 (1 Cover Page + 25 Teaching Observation Report Pages)'
+                : '31 Pages — A4 (1 Cover Page + 30 Blank Continuation Pages)'}
             </span>
           </div>
           <button

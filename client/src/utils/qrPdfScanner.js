@@ -721,20 +721,68 @@ export async function verifyPdfRecordQrCode(fileObj, assignment, user, onProgres
 
     if (onProgress) onProgress('Reading PDF document...');
 
-    const arrayBuffer = await fileObj.arrayBuffer();
-    let pdf;
+    // Helper to always obtain fresh, non-detached binary data for each PDF.js load attempt.
+    // When PDF.js communicates with Web Workers, it detaches the transferred ArrayBuffer;
+    // creating a new Uint8Array from a new arrayBuffer() ensures retries never throw:
+    // "Cannot perform Construct on a detached ArrayBuffer".
+    const getFreshPdfData = async () => new Uint8Array(await fileObj.arrayBuffer());
+
+    let pdf = null;
+    let lastLoadError = null;
+
+    // Strategy 1: Attempt standard load with the configured local worker
     try {
-      const loadingTask = pdfjsLib.getDocument({ data: arrayBuffer });
+      const loadingTask = pdfjsLib.getDocument({
+        data: await getFreshPdfData(),
+        cMapUrl: 'https://cdn.jsdelivr.net/npm/pdfjs-dist@6.2.108/cmaps/',
+        cMapPacked: true,
+        stopAtErrors: false
+      });
       pdf = await loadingTask.promise;
     } catch (workerErr) {
-      console.warn('Initial PDF loading with local worker failed, falling back to CDN worker:', workerErr);
-      pdfjsLib.GlobalWorkerOptions.workerSrc = CDN_WORKER_URL;
-      const fallbackTask = pdfjsLib.getDocument({ data: arrayBuffer });
-      pdf = await fallbackTask.promise;
+      console.warn('Initial PDF loading with local worker failed, trying CDN worker:', workerErr);
+      lastLoadError = workerErr;
     }
 
-    if (!pdf.numPages || pdf.numPages < 1) {
-      return { success: false, message: 'Invalid or empty PDF document.' };
+    // Strategy 2: Fallback to high-reliability jsDelivr CDN worker with fresh binary data
+    if (!pdf) {
+      try {
+        pdfjsLib.GlobalWorkerOptions.workerSrc = CDN_WORKER_URL;
+        const fallbackTask = pdfjsLib.getDocument({
+          data: await getFreshPdfData(),
+          cMapUrl: 'https://cdn.jsdelivr.net/npm/pdfjs-dist@6.2.108/cmaps/',
+          cMapPacked: true,
+          stopAtErrors: false
+        });
+        pdf = await fallbackTask.promise;
+      } catch (cdnErr) {
+        console.warn('CDN worker PDF loading also failed, falling back to inline worker mode:', cdnErr);
+        lastLoadError = cdnErr;
+      }
+    }
+
+    // Strategy 3: Safe fallback for mobile browsers with strict worker restrictions
+    if (!pdf) {
+      try {
+        pdfjsLib.GlobalWorkerOptions.workerSrc = '';
+        const inlineLoadingTask = pdfjsLib.getDocument({
+          data: await getFreshPdfData(),
+          cMapUrl: 'https://cdn.jsdelivr.net/npm/pdfjs-dist@6.2.108/cmaps/',
+          cMapPacked: true,
+          stopAtErrors: false
+        });
+        pdf = await inlineLoadingTask.promise;
+      } catch (inlineErr) {
+        console.error('All PDF loading strategies failed:', inlineErr);
+        lastLoadError = inlineErr;
+      }
+    }
+
+    if (!pdf || !pdf.numPages || pdf.numPages < 1) {
+      return {
+        success: false,
+        message: `Failed to open PDF document: ${lastLoadError?.message || 'Invalid or unreadable PDF file. Please ensure it is a valid PDF.'}`
+      };
     }
 
     const maxPagesToScan = Math.min(3, pdf.numPages);

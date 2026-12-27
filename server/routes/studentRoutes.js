@@ -19,14 +19,14 @@ const storage = multer.diskStorage({
 
 const upload = multer({
   storage,
-  limits: { fileSize: 5 * 1024 * 1024 } // 5MB limit
+  limits: { fileSize: 25 * 1024 * 1024 } // 25MB ceiling (per-subject limits enforced in studentService)
 });
 
 const handleRecordUpload = (req, res, next) => {
   upload.single('file')(req, res, (err) => {
     if (err) {
       if (err instanceof multer.MulterError && err.code === 'LIMIT_FILE_SIZE') {
-        return res.status(400).json({ message: 'File size exceeds the maximum 5MB limit.' });
+        return res.status(400).json({ message: 'File size exceeds the maximum 25MB limit.' });
       }
       return res.status(400).json({ message: err.message || 'File upload failed.' });
     }
