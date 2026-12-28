@@ -188,7 +188,7 @@ const AssignmentTable = ({
                     />
                   </td>
                   <td className="px-4 py-2.5 text-slate-700 whitespace-nowrap text-sm">
-                    <p className="font-medium text-slate-900">{assignment.groupSubjectName || assignment.subjectId?.subName}</p>
+                    <p className="font-medium text-slate-900">{assignment.subjectId?.subName || assignment.groupSubjectName}</p>
                     <p className="text-xs text-slate-500">{assignment.subjectId?.subCode}</p>
                   </td>
                   <td className="px-4 py-2.5 text-slate-700 whitespace-nowrap text-sm">
@@ -462,7 +462,7 @@ const Assignments = () => {
         mode: a.mode || "Regular",
         registeredNumber: a.studentId?.regdNo || "",
         fullName: a.studentId?.fullName || "",
-        subjectTitle: a.groupSubjectName || a.subjectId?.subName || "",
+        subjectTitle: a.subjectId?.subName || a.groupSubjectName || "",
         maxMarks: a.maxMarks || a.subjectId?.maxMarks || 100,
         marksAwarded: a.score,
         remarks: a.feedback || ""

@@ -436,7 +436,7 @@ const BarcodePDF = ({ assignment, barcodeDataUrl, user }) => {
   
   const fullName = student.fullName || user?.fullName || "Student Name";
   const regdNo = student.regdNo || user?.regdNo || "Roll Number";
-  const subjectName = assignment.groupSubjectName || assignment.subjectId?.subName || "Subject Name";
+  const subjectName = assignment.subjectId?.subName || assignment.groupSubjectName || "Subject Name";
   const subjectCode = assignment.subjectId?.subCode || "Subject Code";
 
   // We rely entirely on barcodeDataUrl passed from the parent component

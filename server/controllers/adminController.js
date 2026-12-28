@@ -362,7 +362,7 @@ exports.reallocateEvaluator = async (req, res) => {
     const result = await evaluatorAdminService.reallocateEvaluator(req.body);
 
     const assignment = result.assignment || {};
-    const subjectName = assignment.groupSubjectName || assignment.subjectId?.subName || req.body.assignmentId;
+    const subjectName = assignment.subjectId?.subName || assignment.groupSubjectName || req.body.assignmentId;
 
     activityLogService.logActivity({
       userId: req.user._id,
@@ -488,7 +488,7 @@ exports.purgeAssignmentRecords = async (req, res) => {
       userId: req.user._id,
       userRole: req.user.role,
       actionType: 'PURGE_RECORDS',
-      details: { description: `Purged ${result.deletedCount} assignment records freeing ${result.freedSpaceMB} MB storage.` }
+      details: { description: `Deleted ${result.deletedFilesCount || 0} PDF file(s) (${result.deletedCount || 0} DB records removed, ${result.retainedRecordsCount || 0} retained), freeing ${result.freedSpaceMB} MB storage.` }
     }).catch(err => console.error("Activity logging failed:", err));
 
     res.json({ success: true, ...result });

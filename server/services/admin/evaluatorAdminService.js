@@ -152,19 +152,22 @@ exports.assignSubjects = async ({ studentIds, subjectIds, pagesRequired, academi
         belongsToMe = false;
       }
 
-      // If backlog, only allocate if they failed or missed it
+      // If backlog, only allocate if they missed it, were marked absent, or failed
       if (isBacklog) {
         const key = subject._id.toString();
         const assignment = latestAssignments[key];
         if (assignment) {
-          if (assignment.status === 'Evaluated') {
+          if (assignment.isAbsent) {
+            // Absent (whether Pending or Evaluated) is eligible for backlog
+            belongsToMe = true;
+          } else if (assignment.status === 'Evaluated') {
             const passMark = subject.subPassMarks != null ? subject.subPassMarks : (subject.maxMarks ? subject.maxMarks * 0.4 : 0);
             if (assignment.score >= passMark) {
               // Passed, so skip
               belongsToMe = false;
             }
           } else {
-            // Already pending/submitted, skip
+            // Already pending/submitted (and not absent), skip
             belongsToMe = false;
           }
         }
@@ -1068,7 +1071,7 @@ exports.manageSubjectAllocation = async ({
     await oldEvaluator.save();
   }
 
-  const subjectLabel = groupSubjectName ? `${groupSubjectName} (Pedagogy)` : 'Subject';
+  const subjectLabel = subjectId ? 'Subject' : (groupSubjectName ? `${groupSubjectName} (Pedagogy)` : 'Subject');
   const diffString = effectiveAction === 'UNASSIGN'
     ? `Unassigned ${totalMatching} record(s) of ${subjectLabel} from ${oldEvaluator.fullName}`
     : `Transferred ${totalMatching} record(s) of ${subjectLabel} from ${oldEvaluator.fullName} to ${targetEvaluator.fullName}`;

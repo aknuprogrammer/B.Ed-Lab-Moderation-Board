@@ -113,16 +113,12 @@ exports.getAssignmentData = async ({ collegeCode, courseCode, semester, groupCod
           const key = `${student._id.toString()}_${sub._id.toString()}`;
           const assignment = latestAssignments[key];
 
-          if (!assignment) {
+          if (!assignment || assignment.isAbsent) {
             backlogSubjectIds.add(sub._id.toString());
           } else if (assignment.status === 'Evaluated') {
-            if (assignment.isAbsent) {
+            const passMark = sub.subPassMarks != null ? sub.subPassMarks : (sub.maxMarks ? sub.maxMarks * 0.4 : 0);
+            if (assignment.score < passMark) {
               backlogSubjectIds.add(sub._id.toString());
-            } else {
-              const passMark = sub.subPassMarks != null ? sub.subPassMarks : (sub.maxMarks ? sub.maxMarks * 0.4 : 0);
-              if (assignment.score < passMark) {
-                backlogSubjectIds.add(sub._id.toString());
-              }
             }
           }
         }
@@ -167,7 +163,6 @@ exports.getAssignmentData = async ({ collegeCode, courseCode, semester, groupCod
 
       displaySubjects.push({
         ...sub,
-        subName: pedagogyNames.length > 0 ? `${pedagogyNames.join(' / ')} - ${sub.subName}` : sub.subName,
         isGroupSubject: true
       });
     } else {
@@ -383,14 +378,12 @@ exports.getBacklogCandidates = async () => {
 
       if (!assignment) {
         candidates.push({ studentId: student, subjectId: sub, reason: 'Missed', score: null });
+      } else if (assignment.isAbsent) {
+        candidates.push({ studentId: student, subjectId: sub, reason: 'Failed (ABS)', score: 'ABS' });
       } else if (assignment.status === 'Evaluated') {
-        if (assignment.isAbsent) {
-          candidates.push({ studentId: student, subjectId: sub, reason: 'Failed (ABS)', score: 'ABS' });
-        } else {
-          const passMark = sub.subPassMarks != null ? sub.subPassMarks : (sub.maxMarks ? sub.maxMarks * 0.4 : 0);
-          if (assignment.score < passMark) {
-            candidates.push({ studentId: student, subjectId: sub, reason: 'Failed', score: assignment.score });
-          }
+        const passMark = sub.subPassMarks != null ? sub.subPassMarks : (sub.maxMarks ? sub.maxMarks * 0.4 : 0);
+        if (assignment.score < passMark) {
+          candidates.push({ studentId: student, subjectId: sub, reason: 'Failed', score: assignment.score });
         }
       }
     }

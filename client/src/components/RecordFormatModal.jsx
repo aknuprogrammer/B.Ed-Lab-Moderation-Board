@@ -44,24 +44,46 @@ const RecordFormatModal = ({ isOpen, onClose }) => {
       }
 
       const isInternship = subjectType === 'INTERNSHIP_LEGAL';
-      const isObs28 = subjectType === 'PEDAGOGY';
-      const isPedagogyChoice = isInternship || isObs28;
+      const isObs = subjectType === 'PEDAGOGY';
+      const isPedagogyChoice = isInternship || isObs;
+      const isPedagogy2 = [
+        'PEDAGOGY OF PHYSICAL SCIENCE',
+        'PEDAGOGY OF ENGLISH',
+        'PEDAGOGY OF TELUGU'
+      ].includes(subjectName);
+      const pedSuffix = isPedagogy2 ? 'B' : 'A';
       const previewPages = isInternship ? 150 : 30;
-      const previewSubCode = isInternship ? 'P-ED-32A' : (isObs28 ? 'P-ED-28A' : (semester === '3' ? 'P-ED-31C' : 'P-ED-10'));
+      const previewSubCode = isInternship
+        ? `P-ED-32${pedSuffix}`
+        : isObs
+          ? (semester === '3' ? `P-ED-33${pedSuffix}` : `P-ED-28${pedSuffix}`)
+          : (semester === '3' ? 'P-ED-31C' : (semester === '2' ? 'P-ED-26A' : 'P-ED-10'));
       const previewSubName = isPedagogyChoice
-        ? (isInternship ? `School Internship Record - ${subjectName}` : subjectName)
-        : (semester === '3' ? 'Learning Assessment Activity Record' : 'PERSPECTIVES IN EDUCATION');
+        ? (isInternship
+            ? (isPedagogy2
+                ? 'School Internship Record of Pedagogy II (Physical Sciences, English & Telugu)'
+                : 'School Internship Record of Pedagogy I (Mathematics, Social Sciences & Biological Sciences)')
+            : (semester === '3'
+                ? (isPedagogy2
+                    ? 'Peer Group lesson Observation Record Pedagogy II (Physical Sciences, English & Telugu)'
+                    : 'Peer Group lesson Observation Record Pedagogy I (Mathematics, Social Sciences & Biological Sciences)')
+                : (isPedagogy2
+                    ? 'Observation Record of Pedagogy - II (Physical Sciences, English & Telugu)'
+                    : 'Observation Record of Pedagogy- I (Mathematics, Social Sciences & Biological Sciences)')))
+        : (semester === '3'
+            ? 'Learning Assessment Activity Record'
+            : (semester === '2' ? 'Sociological Foundations of Education. Activity Record' : 'PERSPECTIVES IN EDUCATION'));
 
       const mockAssignment = {
         _id: 'preview_123',
         groupSubjectName: isPedagogyChoice ? subjectName : null,
-        pagesRequired: isObs28 ? 26 : previewPages,
+        pagesRequired: isObs ? 26 : previewPages,
         subjectId: {
           subCode: previewSubCode,
           subName: previewSubName,
-          semester: semester === '3' ? '2-1' : semester,
+          semester: semester === '3' ? '2-1' : (semester === '2' ? '1-2' : semester),
           studentChoice: isPedagogyChoice ? 'C' : 'NC',
-          defaultPages: isObs28 ? 26 : previewPages,
+          defaultPages: isObs ? 26 : previewPages,
           pageSize: isInternship ? 'LEGAL' : 'A4'
         },
         studentId: {
@@ -154,7 +176,9 @@ const RecordFormatModal = ({ isOpen, onClose }) => {
                 onChange={(e) => setSubjectType(e.target.value)}
                 className="px-3 py-1.5 border border-slate-300 rounded-md bg-white text-slate-800 font-medium focus:ring-2 focus:ring-teal-500 focus:outline-none"
               >
-                <option value="PEDAGOGY">Observation Records - P-ED-28A / 28B & 33A / 33B (26 Pages A4 Teaching Observation Report)</option>
+                <option value="PEDAGOGY">
+                  Observation Records - {semester === '3' ? 'P-ED-33A / 33B' : 'P-ED-28A / 28B'} (26 Pages A4 Teaching Observation Report)
+                </option>
                 <option value="INTERNSHIP_LEGAL">School Internship Record - P-ED-32A / 32B (150 Legal Pages + Cover)</option>
                 <option value="REGULAR">Activity / Micro Teaching / Other Records (30 Blank A4 Pages + Cover)</option>
               </select>

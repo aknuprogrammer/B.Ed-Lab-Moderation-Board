@@ -23,7 +23,7 @@ exports.submitAssignment = async (req, res) => {
     });
 
     const assignment = result.assignment || {};
-    const subjectName = assignment.groupSubjectName || assignment.subjectId?.subName || '';
+    const subjectName = assignment.subjectId?.subName || assignment.groupSubjectName || '';
 
     activityLogService.logActivity({
       userId: req.user._id,
@@ -49,7 +49,7 @@ exports.logDownload = async (req, res) => {
       return res.status(404).json({ message: 'Assignment not found' });
     }
 
-    const subjectName = assignment.groupSubjectName || assignment.subjectId?.subName || '';
+    const subjectName = assignment.subjectId?.subName || assignment.groupSubjectName || '';
 
     await activityLogService.logActivity({
       userId: req.user._id,

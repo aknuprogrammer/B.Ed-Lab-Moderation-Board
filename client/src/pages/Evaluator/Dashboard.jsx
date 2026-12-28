@@ -279,7 +279,8 @@ const Dashboard = () => {
     return submissions.filter(sub => {
       const college = sub.studentId?.collegeId;
       const course = sub.studentId?.courseId;
-      const subName = sub.groupSubjectName || sub.subjectId?.subName;
+      const subName = sub.subjectId?.subName || sub.groupSubjectName;
+      const groupName = sub.groupSubjectName || '';
 
       // 1. Search filter
       if (searchTerm) {
@@ -288,7 +289,7 @@ const Dashboard = () => {
         const regdMatch = (sub.studentId?.regdNo || '').toLowerCase().includes(query);
         const collMatch = (college?.collegeCode || '').toLowerCase().includes(query) || (college?.collegeName || '').toLowerCase().includes(query);
         const courMatch = (course?.courseCode || '').toLowerCase().includes(query) || (course?.courseName || '').toLowerCase().includes(query);
-        const subMatch = (subName || '').toLowerCase().includes(query);
+        const subMatch = (subName || '').toLowerCase().includes(query) || groupName.toLowerCase().includes(query);
         if (!nameMatch && !regdMatch && !collMatch && !courMatch && !subMatch) {
           return false;
         }
@@ -576,7 +577,7 @@ const Dashboard = () => {
                           {sub.studentId?.courseId?.courseCode || '—'}
                         </td>
                         <td className="px-4 py-2.5 text-slate-700 whitespace-nowrap text-sm font-medium">
-                          {sub.groupSubjectName || sub.subjectId?.subName}
+                          {sub.subjectId?.subName || sub.groupSubjectName}
                         </td>
                         <td className="px-4 py-2.5 text-slate-700 whitespace-nowrap text-sm">
                           <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold

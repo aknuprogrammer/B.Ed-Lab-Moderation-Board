@@ -159,7 +159,7 @@ const CollegeRecords = () => {
                     <td className="px-4 py-3 font-medium text-slate-800">{record.studentId?.fullName}</td>
                     <td className="px-4 py-3 text-slate-600 font-mono text-xs">{record.studentId?.regdNo}</td>
                     <td className="px-4 py-3">
-                      <p className="text-slate-800 font-medium">{record.groupSubjectName || record.subjectId?.subName}</p>
+                      <p className="text-slate-800 font-medium">{record.subjectId?.subName || record.groupSubjectName}</p>
                       <p className="text-xs text-slate-500">Max Marks: {record.subjectId?.maxMarks || record.maxMarks || 100}</p>
                     </td>
                     <td className="px-4 py-3 text-center">
@@ -302,7 +302,7 @@ const CollegeRecords = () => {
                     </span>
                   </h3>
                   <p className="text-xs text-teal-400 font-medium">
-                    {selectedRecordForView.groupSubjectName || selectedRecordForView.subjectId?.subName}
+                    {selectedRecordForView.subjectId?.subName || selectedRecordForView.groupSubjectName}
                   </p>
                 </div>
               </div>

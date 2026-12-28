@@ -65,17 +65,17 @@ const BOSDashboard = () => {
   const handlePurgeRecords = () => {
     setConfirmModal({
       isOpen: true,
-      title: 'Permanently Delete Records & Free Storage?',
-      message: 'Are you sure you want to PERMANENTLY delete student assignment records and remove their uploaded PDF files from disk storage to free up space? This action CANNOT BE UNDONE.',
+      title: 'Delete Uploaded PDF Files & Free Storage?',
+      message: 'This will permanently delete the uploaded PDF files from server disk storage to free up space, while keeping all student evaluation records (marks, passed, failed & absent) safely in the database for the backlog process. This cannot be undone.',
       variant: 'danger',
-      confirmText: 'Yes, Delete & Reclaim Storage',
+      confirmText: 'Yes, Delete PDFs & Free Space',
       cancelText: 'Cancel',
       loading: false,
       onConfirm: async () => {
         setConfirmModal(prev => ({ ...prev, loading: true }));
         try {
           const token = localStorage.getItem('token');
-          const res = await axios.post(`${API_BASE_URL}/api/bos/purge-records`, {}, {
+          const res = await axios.post(`${API_BASE_URL}/api/bos/purge-records`, { deleteFilesOnly: true, retainBacklogCandidates: true }, {
             headers: { Authorization: `Bearer ${token}` }
           });
           if (res.data.success) {
@@ -352,7 +352,8 @@ const BOSDashboard = () => {
     return (
       (r.studentId?.fullName || '').toLowerCase().includes(term) ||
       (r.studentId?.regdNo || '').toLowerCase().includes(term) ||
-      (r.groupSubjectName || r.subjectId?.subName || '').toLowerCase().includes(term)
+      (r.subjectId?.subName || '').toLowerCase().includes(term) ||
+      (r.groupSubjectName || '').toLowerCase().includes(term)
     );
   });
 
@@ -361,7 +362,8 @@ const BOSDashboard = () => {
     return (
       (r.studentId?.fullName || '').toLowerCase().includes(term) ||
       (r.studentId?.regdNo || '').toLowerCase().includes(term) ||
-      (r.groupSubjectName || r.subjectId?.subName || '').toLowerCase().includes(term)
+      (r.subjectId?.subName || '').toLowerCase().includes(term) ||
+      (r.groupSubjectName || '').toLowerCase().includes(term)
     );
   });
 
@@ -815,7 +817,7 @@ const BOSDashboard = () => {
                               <td className="px-4 py-2.5 text-slate-700 font-semibold whitespace-nowrap">{row.studentId?.regdNo}</td>
                               <td className="px-4 py-2.5 text-slate-700 font-medium whitespace-nowrap">{row.studentId?.fullName}</td>
                               <td className="px-4 py-2.5 text-slate-700 whitespace-nowrap">
-                                <span className="font-semibold text-slate-800 block text-xs">{row.groupSubjectName || row.subjectId?.subName}</span>
+                                <span className="font-semibold text-slate-800 block text-xs">{row.subjectId?.subName || row.groupSubjectName}</span>
                                 <span className="text-[10px] text-slate-400 block mt-0.5">{row.subjectId?.subCode} (Sem {row.studentId?.currentSemester})</span>
                               </td>
                               <td className="px-4 py-2.5 text-slate-700 whitespace-nowrap text-xs">{row.evaluatorId?.fullName || 'N/A'}</td>
@@ -884,7 +886,7 @@ const BOSDashboard = () => {
                               <td className="px-4 py-2.5 text-slate-700 font-semibold whitespace-nowrap">{row.studentId?.regdNo}</td>
                               <td className="px-4 py-2.5 text-slate-700 font-medium whitespace-nowrap">{row.studentId?.fullName}</td>
                               <td className="px-4 py-2.5 text-slate-700 whitespace-nowrap">
-                                <span className="font-semibold text-slate-800 block text-xs">{row.groupSubjectName || row.subjectId?.subName}</span>
+                                <span className="font-semibold text-slate-800 block text-xs">{row.subjectId?.subName || row.groupSubjectName}</span>
                                 <span className="text-[10px] text-slate-400 block mt-0.5">{row.subjectId?.subCode} (Sem {row.studentId?.currentSemester})</span>
                               </td>
                               <td className="px-4 py-2.5 text-slate-700 whitespace-nowrap text-xs">{row.evaluatorId?.fullName || 'N/A'}</td>

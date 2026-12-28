@@ -132,22 +132,21 @@ exports.uploadMasterData = async ({ type, semester, academicYear, file }) => {
           continue;
         }
 
+        const studentUpdate = { role: 'STUDENT' };
+        const fullNameVal = row['student name']?.toString()?.trim();
+        if (fullNameVal) studentUpdate.fullName = fullNameVal;
+        if (collegeId) studentUpdate.collegeId = collegeId;
+        if (groupId) studentUpdate.groupId = groupId;
+        if (courseId) studentUpdate.courseId = courseId;
+        if (semester) studentUpdate.currentSemester = semester;
+        if (academicYear) studentUpdate.academicYear = academicYear;
+        if (mobileNumber) studentUpdate.mobileNumber = mobileNumber;
+        if (emailCol) studentUpdate.email = emailCol;
+
         operations.push({
           updateOne: {
             filter: { regdNo },
-            update: {
-              $set: {
-                fullName: row['student name']?.trim(),
-                collegeId,
-                groupId,
-                courseId,
-                currentSemester: semester || '',
-                academicYear: academicYear || '',
-                mobileNumber,
-                email: emailCol,
-                role: 'STUDENT'
-              }
-            },
+            update: { $set: studentUpdate },
             upsert: true
           }
         });
@@ -1295,7 +1294,7 @@ exports.getMissingSuggestedMarksDetails = async (collegeId, semester) => {
         studentRegdNo: '$student.regdNo',
         studentName: '$student.fullName',
         subjectCode: '$subject.subCode',
-        subjectName: { $cond: [{ $and: [{ $ne: ['$groupSubjectName', null] }, { $ne: ['$groupSubjectName', ''] }] }, '$groupSubjectName', '$subject.subName'] },
+        subjectName: { $ifNull: ['$subject.subName', '$groupSubjectName'] },
         maxMarks: { $ifNull: ['$subject.maxMarks', '$maxMarks'] }
       }
     },
@@ -1378,7 +1377,7 @@ exports.getPendingSubmissionsDetails = async (collegeId, semester) => {
     sNo: index + 1,
     regdNo: r.student?.regdNo,
     name: r.student?.fullName,
-    subject: r.groupSubjectName || r.subject?.subName || r.subject?.subCode || 'N/A',
+    subject: r.subject?.subName || r.groupSubjectName || r.subject?.subCode || 'N/A',
     status: r.status
   }));
 };

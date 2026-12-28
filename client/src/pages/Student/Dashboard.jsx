@@ -111,7 +111,7 @@ const AssignmentTable = ({ title, data, currentPage, setCurrentPage, handleGener
               {pagedData.map((assignment, idx) => (
                 <tr key={assignment._id} className={`border-b border-slate-100 transition-colors hover:bg-teal-50 ${idx % 2 === 0 ? 'bg-white' : 'bg-slate-50'}`}>
                   <td className="pl-4 sm:pl-6 py-4">
-                    <p className="font-semibold text-slate-900">{assignment.groupSubjectName || assignment.subjectId?.subName}</p>
+                    <p className="font-semibold text-slate-900">{assignment.subjectId?.subName || assignment.groupSubjectName}</p>
                     <p className="text-xs text-slate-500 mt-1">{assignment.subjectId?.subCode} • {assignment.subjectId?.semester}</p>
                     <div className="mt-2 flex items-center text-xs text-slate-500">
                       <FileText className="h-3 w-3 mr-1" />
@@ -418,7 +418,7 @@ const UploadRecordModal = ({ assignment, onClose, onSuccess }) => {
         <form onSubmit={handleSubmit} className="p-6 space-y-4">
           <div>
             <h4 className="block text-sm font-semibold text-slate-700 mb-1.5">Subject</h4>
-            <p className="text-base font-semibold text-teal-800">{assignment.groupSubjectName || assignment.subjectId?.subName}</p>
+            <p className="text-base font-semibold text-teal-800">{assignment.subjectId?.subName || assignment.groupSubjectName}</p>
             <p className="text-xs text-slate-500 mt-0.5">{assignment.subjectId?.subCode} • {assignment.subjectId?.semester}</p>
           </div>
 
@@ -577,8 +577,8 @@ const Dashboard = () => {
         if (!aIsGroup && !bIsGroup) {
           return new Date(bSub.createdAt || 0) - new Date(aSub.createdAt || 0);
         }
-        const aName = a.groupSubjectName || aSub.subName || '';
-        const bName = b.groupSubjectName || bSub.subName || '';
+        const aName = aSub.subName || a.groupSubjectName || '';
+        const bName = bSub.subName || b.groupSubjectName || '';
         return aName.localeCompare(bName);
       });
       setAssignments(sorted);

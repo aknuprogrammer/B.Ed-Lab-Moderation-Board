@@ -148,7 +148,7 @@ export default function StudentEvaluationReport() {
           setPurging(true);
           setError('');
           setSuccessMessage('');
-          const payload = { resetEvaluators: true, retainBacklogCandidates: false };
+          const payload = { resetEvaluators: true, deleteFilesOnly: true, retainBacklogCandidates: true };
           if (selectedCollege) payload.collegeId = selectedCollege;
           if (selectedSemester) payload.semester = selectedSemester;
           if (selectedStatus) payload.status = selectedStatus;
@@ -536,10 +536,10 @@ export default function StudentEvaluationReport() {
         isOpen={confirmPurgeModal.isOpen}
         onClose={() => setConfirmPurgeModal(prev => ({ ...prev, isOpen: false }))}
         onConfirm={confirmPurgeModal.onConfirm}
-        title="Permanently Purge & Delete Records?"
-        message={`Are you sure you want to permanently delete all matching records and remove their uploaded PDF files from server disk storage? This will completely clear the records and reclaim database & disk storage space for the upcoming semester. This action cannot be undone.`}
+        title="Delete Uploaded PDF Files & Free Storage?"
+        message="This will permanently delete the uploaded PDF files from server disk storage to free up space, while keeping all student evaluation records (marks, passed, failed & absent) safely in the database for the backlog process. This cannot be undone."
         variant="danger"
-        confirmText="Yes, Delete & Reclaim Storage"
+        confirmText="Yes, Delete PDFs & Free Space"
         cancelText="Cancel"
         loading={purging}
       />

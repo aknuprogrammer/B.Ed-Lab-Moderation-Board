@@ -527,27 +527,9 @@ export default function Evaluators() {
 
                   <div>
                     <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Subject</span>
-                    {manageModal.item._id.groupSubjectName ? (
-                      <div className="mt-0.5">
-                        <div className="flex items-center gap-2">
-                          <span className="text-sm font-bold text-slate-900">
-                            {manageModal.item._id.groupSubjectName}
-                          </span>
-                          <span className="text-[10px] bg-indigo-50 text-indigo-700 font-semibold px-2 py-0.5 rounded-full border border-indigo-100">
-                            Pedagogy
-                          </span>
-                        </div>
-                        {manageModal.item.subjectName && (
-                          <p className="text-xs text-slate-500 mt-0.5" title={manageModal.item.subjectName}>
-                            {manageModal.item.subjectName}
-                          </p>
-                        )}
-                      </div>
-                    ) : (
-                      <p className="text-sm font-semibold text-slate-800 mt-0.5">
-                        {manageModal.item.subjectName || 'Unknown Subject'}
-                      </p>
-                    )}
+                    <p className="text-sm font-bold text-slate-900 mt-0.5" title={manageModal.item.subjectName || manageModal.item._id.groupSubjectName}>
+                      {manageModal.item.subjectName || manageModal.item._id.groupSubjectName || 'Unknown Subject'}
+                    </p>
                   </div>
 
                   {/* Record Metrics */}
@@ -1265,27 +1247,9 @@ export default function Evaluators() {
                           </span>
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap">
-                          {item._id.groupSubjectName ? (
-                            <div>
-                              <div className="flex items-center gap-1.5">
-                                <span className="text-sm font-bold text-slate-900" title={item._id.groupSubjectName}>
-                                  {item._id.groupSubjectName}
-                                </span>
-                                <span className="text-[10px] bg-indigo-50 text-indigo-700 font-semibold px-2 py-0.5 rounded-full border border-indigo-100">
-                                  Pedagogy
-                                </span>
-                              </div>
-                              {item.subjectName && (
-                                <p className="text-xs text-slate-500 max-w-[280px] truncate mt-0.5" title={item.subjectName}>
-                                  {item.subjectName}
-                                </p>
-                              )}
-                            </div>
-                          ) : (
-                            <p className="text-sm font-semibold text-slate-800 max-w-[280px] truncate" title={item.subjectName}>
-                              {item.subjectName || 'Unknown Subject'}
-                            </p>
-                          )}
+                          <p className="text-sm font-semibold text-slate-800 max-w-[320px] truncate" title={item.subjectName || item._id.groupSubjectName}>
+                            {item.subjectName || item._id.groupSubjectName || 'Unknown Subject'}
+                          </p>
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap">
                           <p className="text-sm font-medium text-slate-800">{item.evaluatorName}</p>
@@ -1310,9 +1274,7 @@ export default function Evaluators() {
                               onClick={() => setViewStudentsModal({
                                 isOpen: true,
                                 evaluatorName: item.evaluatorName,
-                                subjectName: item._id.groupSubjectName
-                                  ? `${item._id.groupSubjectName} (${item.subjectName || 'Pedagogy'})`
-                                  : (item.subjectName || 'Unknown Subject'),
+                                subjectName: item.subjectName || item._id.groupSubjectName || 'Unknown Subject',
                                 students: [...(item.students || [])].sort((a, b) => (a.regdNo || '').localeCompare(b.regdNo || ''))
                               })}
                               className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-teal-50 text-teal-700 hover:bg-teal-100 rounded-md font-medium text-xs transition-colors cursor-pointer"

@@ -74,12 +74,12 @@ exports.getPrincipalDashboardStats = async (collegeId, { courseId, semester }) =
     let label = '';
     let sortVal = 0;
     
-    if (asg.groupSubjectName) {
-      label = asg.groupSubjectName;
-      sortVal = asg.subjectId ? new Date(asg.subjectId.createdAt || 0).getTime() : 0;
-    } else if (asg.subjectId) {
+    if (asg.subjectId) {
       label = asg.subjectId.subName || asg.subjectId.subCode;
       sortVal = new Date(asg.subjectId.createdAt || 0).getTime();
+    } else if (asg.groupSubjectName) {
+      label = asg.groupSubjectName;
+      sortVal = 0;
     } else {
       label = 'Other';
     }
@@ -188,8 +188,8 @@ exports.getPendingStudents = async (collegeId, { courseId, semester }) => {
 
     if (studentPendingMap[sId]) {
       const subjectObj = {
-        shortName: asg.groupSubjectName || (asg.subjectId ? (asg.subjectId.aliasName || asg.subjectId.subName || asg.subjectId.subCode) : 'Unknown'),
-        fullName: asg.groupSubjectName || (asg.subjectId ? asg.subjectId.subName : 'Unknown Subject'),
+        shortName: asg.subjectId ? (asg.subjectId.subName || asg.subjectId.aliasName || asg.subjectId.subCode) : (asg.groupSubjectName || 'Unknown'),
+        fullName: asg.subjectId ? (asg.subjectId.subName || asg.groupSubjectName || 'Unknown Subject') : (asg.groupSubjectName || 'Unknown Subject'),
         sortVal: asg.subjectId ? new Date(asg.subjectId.createdAt || 0).getTime() : 0
       };
       studentPendingMap[sId].pendingSubjects.push(subjectObj);

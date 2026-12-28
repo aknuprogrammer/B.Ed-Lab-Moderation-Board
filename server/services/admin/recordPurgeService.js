@@ -7,10 +7,21 @@ const { Subject, Paper } = require('../../models/MasterData');
 const PaperApproval = require('../../models/PaperApproval');
 
 /**
- * Permanently purge assignment database records and delete uploaded PDF files from server disk.
- * Returns count of deleted records and reclaimed disk space in Megabytes (MB).
+ * Free server disk space by deleting uploaded PDF files.
+ * By default (deleteFilesOnly = true), keeps all Assignment and PaperApproval
+ * records in MongoDB (marks, status, isAbsent) and clears filePath so the
+ * backlog workflow accurately distinguishes passed vs failed/absent subjects.
  */
-exports.purgeAssignmentRecords = async ({ semester, collegeId, status, mode, search, resetEvaluators, retainBacklogCandidates = false }) => {
+exports.purgeAssignmentRecords = async ({
+  semester,
+  collegeId,
+  status,
+  mode,
+  search,
+  resetEvaluators,
+  retainBacklogCandidates = true,
+  deleteFilesOnly = true
+}) => {
   const query = {};
   if (status && status !== 'all') query.status = status;
   if (mode && mode !== 'all') query.mode = mode;
@@ -141,53 +152,78 @@ exports.purgeAssignmentRecords = async ({ semester, collegeId, status, mode, sea
     }
   }
 
-  const passedAssignmentIds = [];
-  const backlogCandidateIds = [];
-
-  for (const asg of targetAssignments) {
-    const passMark = asg.subjectId?.subPassMarks != null 
-      ? asg.subjectId.subPassMarks 
-      : ((asg.maxMarks || asg.subjectId?.maxMarks || 100) * 0.4);
-
-    const isPassed = asg.status === 'Evaluated' && !asg.isAbsent && asg.score != null && asg.score >= passMark;
-
-    if (retainBacklogCandidates && !isPassed) {
-      backlogCandidateIds.push(asg._id);
-    } else {
-      passedAssignmentIds.push(asg._id);
-    }
-  }
-
-  // Completely remove passed records from MongoDB
   let deletedCount = 0;
-  if (passedAssignmentIds.length > 0) {
-    const deleteResult = await Assignment.deleteMany({ _id: { $in: passedAssignmentIds } });
-    deletedCount = deleteResult.deletedCount || passedAssignmentIds.length;
-  }
+  let retainedRecordsCount = 0;
+  let retainedBacklogCount = 0;
 
-  // For backlog candidates: clear filePath so disk storage is freed, but keep evaluation history
-  if (backlogCandidateIds.length > 0) {
-    await Assignment.updateMany(
-      { _id: { $in: backlogCandidateIds } },
-      { $set: { filePath: null } }
-    );
-  }
+  if (deleteFilesOnly) {
+    // Keep ALL Assignment records (passed, failed, absent, marks, status) intact for history & backlog accuracy;
+    // only clear filePath because the uploaded PDF files have been removed from disk.
+    const allIds = targetAssignments.map(asg => asg._id);
+    if (allIds.length > 0) {
+      await Assignment.updateMany(
+        { _id: { $in: allIds } },
+        { $set: { filePath: null } }
+      );
+    }
+    retainedRecordsCount = allIds.length;
+    retainedBacklogCount = targetAssignments.filter(asg => {
+      const passMark = asg.subjectId?.subPassMarks != null
+        ? asg.subjectId.subPassMarks
+        : ((asg.maxMarks || asg.subjectId?.maxMarks || 100) * 0.4);
+      const isPassed = asg.status === 'Evaluated' && !asg.isAbsent && asg.score != null && asg.score >= passMark;
+      return !isPassed;
+    }).length;
+  } else {
+    const passedAssignmentIds = [];
+    const backlogCandidateIds = [];
 
-  // Clean up associated PaperApprovals
-  try {
-    const paperApprovalQuery = {};
-    if (semester && semester !== 'all' && semester !== 'undefined') {
-      const semPapers = await Paper.find({ semester: String(semester) }).select('_id').lean();
-      if (semPapers.length > 0) {
-        paperApprovalQuery.paperId = { $in: semPapers.map(p => p._id) };
+    for (const asg of targetAssignments) {
+      const passMark = asg.subjectId?.subPassMarks != null
+        ? asg.subjectId.subPassMarks
+        : ((asg.maxMarks || asg.subjectId?.maxMarks || 100) * 0.4);
+
+      const isPassed = asg.status === 'Evaluated' && !asg.isAbsent && asg.score != null && asg.score >= passMark;
+
+      if (retainBacklogCandidates && !isPassed) {
+        backlogCandidateIds.push(asg._id);
+      } else {
+        passedAssignmentIds.push(asg._id);
       }
     }
-    await PaperApproval.deleteMany(paperApprovalQuery);
-  } catch (paErr) {
-    console.error('Error cleaning up PaperApprovals during purge:', paErr);
+
+    // Completely remove passed records from MongoDB
+    if (passedAssignmentIds.length > 0) {
+      const deleteResult = await Assignment.deleteMany({ _id: { $in: passedAssignmentIds } });
+      deletedCount = deleteResult.deletedCount || passedAssignmentIds.length;
+    }
+
+    // For backlog candidates: clear filePath so disk storage is freed, but keep evaluation history
+    if (backlogCandidateIds.length > 0) {
+      await Assignment.updateMany(
+        { _id: { $in: backlogCandidateIds } },
+        { $set: { filePath: null } }
+      );
+    }
+    retainedBacklogCount = backlogCandidateIds.length;
+    retainedRecordsCount = backlogCandidateIds.length;
+
+    // Clean up associated PaperApprovals only when deleting DB records
+    try {
+      const paperApprovalQuery = {};
+      if (semester && semester !== 'all' && semester !== 'undefined') {
+        const semPapers = await Paper.find({ semester: String(semester) }).select('_id').lean();
+        if (semPapers.length > 0) {
+          paperApprovalQuery.paperId = { $in: semPapers.map(p => p._id) };
+        }
+      }
+      await PaperApproval.deleteMany(paperApprovalQuery);
+    } catch (paErr) {
+      console.error('Error cleaning up PaperApprovals during purge:', paErr);
+    }
   }
 
-  // If requested or all records purged, reset evaluator subject allocations for fresh semester start
+  // If requested, reset evaluator subject allocations for fresh semester start
   let evaluatorsReset = false;
   if (resetEvaluators) {
     try {
@@ -205,12 +241,15 @@ exports.purgeAssignmentRecords = async ({ semester, collegeId, status, mode, sea
 
   return {
     deletedCount,
-    retainedBacklogCount: backlogCandidateIds.length,
+    retainedRecordsCount,
+    retainedBacklogCount,
     deletedFilesCount,
     freedSpaceMB: Number(freedSpaceMB),
     evaluatorsReset,
-    message: retainBacklogCandidates 
-      ? `Successfully purged ${deletedCount} passed records (${backlogCandidateIds.length} backlog candidates retained) and reclaimed ${freedSpaceMB} MB disk space.`
-      : `Successfully purged all ${deletedCount} records and reclaimed ${freedSpaceMB} MB disk space.`
+    message: deleteFilesOnly
+      ? `Deleted ${deletedFilesCount} uploaded PDF file(s) and reclaimed ${freedSpaceMB} MB disk space. All ${retainedRecordsCount} database record(s) (including ${retainedBacklogCount} failed/absent backlog records) were kept safely.`
+      : retainBacklogCandidates
+        ? `Successfully purged ${deletedCount} passed records (${retainedBacklogCount} backlog candidates retained) and reclaimed ${freedSpaceMB} MB disk space.`
+        : `Successfully purged all ${deletedCount} records and reclaimed ${freedSpaceMB} MB disk space.`
   };
 };

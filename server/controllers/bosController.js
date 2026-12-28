@@ -180,7 +180,7 @@ exports.purgeAssignmentRecords = async (req, res) => {
       userId: req.user._id,
       userRole: req.user.role,
       actionType: 'PURGE_RECORDS_BOS',
-      details: { description: `BOS purged ${result.deletedCount} assignment records freeing ${result.freedSpaceMB} MB storage.` }
+      details: { description: `BOS deleted ${result.deletedFilesCount || 0} PDF file(s) (${result.deletedCount || 0} DB records removed, ${result.retainedRecordsCount || 0} retained), freeing ${result.freedSpaceMB} MB storage.` }
     }).catch(err => console.error("Activity logging failed:", err));
 
     res.json({ success: true, ...result });

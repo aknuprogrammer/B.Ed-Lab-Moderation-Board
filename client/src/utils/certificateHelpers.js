@@ -103,18 +103,10 @@ export function formatDateDDMMYYYY(dateInput) {
  * Builds a clear subject display title for both core and pedagogy/group subjects.
  */
 export function formatCertificateSubjectName(assignment) {
-  const groupName = String(assignment?.groupSubjectName || '').trim();
   const subName = String(assignment?.subjectId?.subName || '').trim();
+  const groupName = String(assignment?.groupSubjectName || '').trim();
 
-  if (groupName && subName) {
-    const gLower = groupName.toLowerCase();
-    const sLower = subName.toLowerCase();
-    if (gLower === sLower || gLower.includes(sLower)) return groupName;
-    if (sLower.includes(gLower)) return subName;
-    return `${groupName} (${subName})`;
-  }
-
-  return groupName || subName || 'Untitled Subject';
+  return subName || groupName || 'Untitled Subject';
 }
 
 function collectOrderedUniqueSemesters(items, fallbackSem = '') {

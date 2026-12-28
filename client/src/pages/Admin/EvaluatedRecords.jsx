@@ -247,7 +247,8 @@ const EvaluatedRecords = () => {
 
     const nameMatch = (record.studentId?.fullName || '').toLowerCase().includes(searchTerm.toLowerCase());
     const regdNoMatch = (record.studentId?.regdNo || '').toLowerCase().includes(searchTerm.toLowerCase());
-    const subjectMatch = (record.groupSubjectName || record.subjectId?.subName || '').toLowerCase().includes(searchTerm.toLowerCase());
+    const subjectMatch = (record.subjectId?.subName || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (record.groupSubjectName || '').toLowerCase().includes(searchTerm.toLowerCase());
     const queryMatch = nameMatch || regdNoMatch || subjectMatch;
 
     const statusMatch = !selectedStatus 
@@ -435,7 +436,7 @@ const EvaluatedRecords = () => {
           'Entry_Type': 'First Entry',
           'Marks_type': 'PRACTICALS AWARD SHEET',
           'Sub_code': r.subjectId?.subCode || '',
-          'Sub_name': r.groupSubjectName || r.subjectId?.subName || '',
+          'Sub_name': r.subjectId?.subName || r.groupSubjectName || '',
           'Regd_no': r.studentId?.regdNo || '',
           'Marks_secured': marks,
           'Attendance': attendance
@@ -737,7 +738,7 @@ const EvaluatedRecords = () => {
                       <td className="px-4 py-2.5 font-medium text-slate-900 whitespace-nowrap text-sm">{record.studentId?.fullName}</td>
                       <td className="px-4 py-2.5 text-slate-700 whitespace-nowrap text-sm">{record.studentId?.regdNo}</td>
                       <td className="px-4 py-2.5 text-slate-700 whitespace-nowrap text-sm">
-                        <p className="font-medium text-slate-900">{record.groupSubjectName || record.subjectId?.subName}</p>
+                        <p className="font-medium text-slate-900">{record.subjectId?.subName || record.groupSubjectName}</p>
                         <p className="text-xs text-slate-500">{record.subjectId?.subCode}</p>
                       </td>
                       <td className="px-4 py-2.5 text-slate-700 whitespace-nowrap text-sm">
@@ -881,7 +882,7 @@ const EvaluatedRecords = () => {
                       <td className="px-4 py-2.5 font-medium text-slate-900 whitespace-nowrap text-sm">{record.studentId?.fullName}</td>
                       <td className="px-4 py-2.5 text-slate-700 whitespace-nowrap text-sm">{record.studentId?.regdNo}</td>
                       <td className="px-4 py-2.5 text-slate-700 whitespace-nowrap text-sm">
-                        <p className="font-medium text-slate-900">{record.groupSubjectName || record.subjectId?.subName}</p>
+                        <p className="font-medium text-slate-900">{record.subjectId?.subName || record.groupSubjectName}</p>
                         <p className="text-xs text-slate-500">{record.subjectId?.subCode}</p>
                       </td>
                       <td className="px-4 py-2.5 text-slate-700 whitespace-nowrap text-sm">

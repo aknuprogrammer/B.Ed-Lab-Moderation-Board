@@ -76,7 +76,7 @@ const ReallocateModal = ({ assignment, onClose, onSuccess }) => {
           </div>
           <div>
             <h4 className="block text-sm font-semibold text-slate-700 mb-1.5">Subject</h4>
-            <p className="text-base text-slate-800">{assignment.groupSubjectName || assignment.subjectId?.subName}</p>
+            <p className="text-base text-slate-800">{assignment.subjectId?.subName || assignment.groupSubjectName}</p>
           </div>
 
           <div className="pt-4 border-t border-slate-100">
