@@ -179,7 +179,7 @@ const RecordFormatModal = ({ isOpen, onClose }) => {
                 <option value="PEDAGOGY">
                   Observation Records - {semester === '3' ? 'P-ED-33A / 33B' : 'P-ED-28A / 28B'} (26 Pages A4 Teaching Observation Report)
                 </option>
-                <option value="INTERNSHIP_LEGAL">School Internship Record - P-ED-32A / 32B (150 Legal Pages + Cover)</option>
+                <option value="INTERNSHIP_LEGAL">School Internship Record - P-ED-32A / 32B (150 Legal Landscape Pages + Cover)</option>
                 <option value="REGULAR">Activity / Micro Teaching / Other Records (30 Blank A4 Pages + Cover)</option>
               </select>
             </div>
@@ -241,7 +241,7 @@ const RecordFormatModal = ({ isOpen, onClose }) => {
             <span className="font-semibold text-slate-700">Format Details:</span>
             <span>
               {subjectType === 'INTERNSHIP_LEGAL'
-                ? '151 Pages — Legal Size (1 Cover Page + 150 Blank Legal Pages)'
+                ? '151 Pages — Legal Landscape (1 Cover Page + 150 Blank Legal Landscape Pages)'
                 : subjectType === 'PEDAGOGY'
                 ? '26 Pages — A4 (1 Cover Page + 25 Teaching Observation Report Pages)'
                 : '31 Pages — A4 (1 Cover Page + 30 Blank Continuation Pages)'}

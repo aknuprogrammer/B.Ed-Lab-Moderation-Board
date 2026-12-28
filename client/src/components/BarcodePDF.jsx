@@ -225,7 +225,47 @@ const styles = StyleSheet.create({
   blankFill: {
     flexGrow: 1,
     backgroundColor: '#ffffff',
-  }
+  },
+  // Landscape overrides for Legal-size records (1008 x 612 pt) so Certificate Page 1 fits comfortably
+  landscapeCertTitle: {
+    fontSize: 18,
+    marginTop: 6,
+    marginBottom: 6,
+  },
+  landscapeMiddle: {
+    paddingTop: 4,
+    paddingBottom: 4,
+  },
+  landscapeBodyColumn: {
+    width: '94%',
+    maxWidth: '100%',
+  },
+  landscapeBodyLine: {
+    fontSize: 11,
+    lineHeight: 1.4,
+    marginBottom: 4,
+  },
+  landscapeUndertakingTitle: {
+    marginTop: 6,
+    marginBottom: 2,
+  },
+  landscapeUndertakingText: {
+    fontSize: 9,
+    lineHeight: 1.35,
+    marginBottom: 6,
+    width: '94%',
+  },
+  landscapeStudentSigRow: {
+    marginBottom: 10,
+  },
+  landscapeSignaturesBlock: {
+    marginTop: 4,
+    marginBottom: 4,
+  },
+  landscapeBarcodeImg: {
+    width: 56,
+    height: 56,
+  },
 });
 
 // Styles for Teaching Observation Report Pages
@@ -468,6 +508,7 @@ const BarcodePDF = ({ assignment, barcodeDataUrl, user }) => {
                       subCodeUpper.includes('32A') ||
                       subCodeUpper.includes('32B');
   const pdfPageSize = isLegalPage ? 'LEGAL' : 'A4';
+  const pdfOrientation = isLegalPage ? 'landscape' : 'portrait';
 
   const pagesCount = Math.max(1, Math.min(300, Math.floor(assignment.pagesRequired || assignment.subjectId?.defaultPages || 10)));
   const totalPages = isTeachingObservationReport ? 26 : (pagesCount + 1);
@@ -778,7 +819,7 @@ const BarcodePDF = ({ assignment, barcodeDataUrl, user }) => {
   } else {
     // Standard format (Blank continuation pages)
     continuationPages = Array.from({ length: pagesCount }, (_, i) => (
-      <Page key={`blank-${i}`} size={pdfPageSize} style={styles.pageCanvas}>
+      <Page key={`blank-${i}`} size={pdfPageSize} orientation={pdfOrientation} style={styles.pageCanvas}>
         <View style={styles.borderFrame}>
           <View style={styles.headerTopLeft}>
             <Text style={styles.titleLine}>{subjectCode} — {subjectName}</Text>
@@ -790,7 +831,12 @@ const BarcodePDF = ({ assignment, barcodeDataUrl, user }) => {
             <Text style={styles.footerDate}>{footerDate}</Text>
             <View style={styles.footerRight}>
               <Text style={styles.pageNumRight}>{i + 2} / {totalPages}</Text>
-              {effectiveBarcodeUrl && <Image src={effectiveBarcodeUrl} style={styles.barcodeImg} />}
+              {effectiveBarcodeUrl && (
+                <Image
+                  src={effectiveBarcodeUrl}
+                  style={isLegalPage ? [styles.barcodeImg, styles.landscapeBarcodeImg] : styles.barcodeImg}
+                />
+              )}
             </View>
           </View>
         </View>
@@ -801,7 +847,7 @@ const BarcodePDF = ({ assignment, barcodeDataUrl, user }) => {
   return (
     <Document>
       {/* Page 1: Common Certificate Cover Page */}
-      <Page size={pdfPageSize} style={styles.pageCanvas}>
+      <Page size={pdfPageSize} orientation={pdfOrientation} style={styles.pageCanvas}>
         <View style={styles.borderFrame}>
           {/* Top Header */}
           <View style={styles.headerTopLeft}>
@@ -822,50 +868,52 @@ const BarcodePDF = ({ assignment, barcodeDataUrl, user }) => {
           </View>
 
           {/* Certificate Title */}
-          <Text style={styles.certTitle}>Certificate</Text>
+          <Text style={isLegalPage ? [styles.certTitle, styles.landscapeCertTitle] : styles.certTitle}>Certificate</Text>
 
           {/* Core certificate details */}
-          <View style={styles.middle}>
-            <View style={styles.bodyColumn}>
-              <Text style={styles.bodyLine}>
+          <View style={isLegalPage ? [styles.middle, styles.landscapeMiddle] : styles.middle}>
+            <View style={isLegalPage ? [styles.bodyColumn, styles.landscapeBodyColumn] : styles.bodyColumn}>
+              <Text style={isLegalPage ? [styles.bodyLine, styles.landscapeBodyLine] : styles.bodyLine}>
                 This is to Certify that Candidate with particulars:
               </Text>
-              <Text style={styles.bodyLine}>
+              <Text style={isLegalPage ? [styles.bodyLine, styles.landscapeBodyLine] : styles.bodyLine}>
                 Name : Sri/Smt./Kum. <Text style={styles.bodyValueBold}>{fullName}</Text>
               </Text>
-              <Text style={styles.bodyLine}>
+              <Text style={isLegalPage ? [styles.bodyLine, styles.landscapeBodyLine] : styles.bodyLine}>
                 Registration Number : <Text style={styles.bodyValueBold}>{regdNo}</Text>
               </Text>
-              <Text style={styles.bodyLine}>
+              <Text style={isLegalPage ? [styles.bodyLine, styles.landscapeBodyLine] : styles.bodyLine}>
                 College : <Text style={styles.bodyValueBold}>{collegeName}</Text>
               </Text>
-              <Text style={styles.bodyLine}>
+              <Text style={isLegalPage ? [styles.bodyLine, styles.landscapeBodyLine] : styles.bodyLine}>
                 Semester : <Text style={styles.bodyValueBold}>{formattedSemester}</Text>
               </Text>
-              <Text style={styles.bodyLine}>
+              <Text style={isLegalPage ? [styles.bodyLine, styles.landscapeBodyLine] : styles.bodyLine}>
                 Record/Assignment of Subject : <Text style={styles.bodyValueBold}>{subjectName}</Text>
               </Text>
-              <Text style={styles.bodyLine}>
+              <Text style={isLegalPage ? [styles.bodyLine, styles.landscapeBodyLine] : styles.bodyLine}>
                 has submitted for his/her accomplishment of <Text style={styles.bodyValueBold}>{courseName}.</Text>
               </Text>
             </View>
 
             {/* Undertaking Section */}
-            <Text style={styles.undertakingTitle}>UNDERTAKING BY THE PRINCIPAL AND CONCERN FACULTY</Text>
-            <Text style={styles.undertakingText}>
+            <Text style={isLegalPage ? [styles.undertakingTitle, styles.landscapeUndertakingTitle] : styles.undertakingTitle}>
+              UNDERTAKING BY THE PRINCIPAL AND CONCERN FACULTY
+            </Text>
+            <Text style={isLegalPage ? [styles.undertakingText, styles.landscapeUndertakingText] : styles.undertakingText}>
               I endorsed that the handwriting in the Record or Project work is by concerned student only. I agree if it is found that, it is fake and it is not written by the student I know that me and concerned faculty can be held responsible and accept for any action/punishment for this malpractice as per the University norms.
             </Text>
           </View>
 
           {/* Student Signature Line */}
-          <View style={styles.studentSigRow}>
+          <View style={isLegalPage ? [styles.studentSigRow, styles.landscapeStudentSigRow] : styles.studentSigRow}>
             <View style={styles.sigCol}>
               <Text style={styles.sigText}>Signature of the Student</Text>
             </View>
           </View>
 
           {/* Examiner and principal signature lines */}
-          <View style={styles.signaturesBlock}>
+          <View style={isLegalPage ? [styles.signaturesBlock, styles.landscapeSignaturesBlock] : styles.signaturesBlock}>
             <View style={styles.sigRow}>
               <View style={styles.sigCol}>
                 <Text style={styles.sigText}>Signature of the Lecturer</Text>
@@ -881,7 +929,12 @@ const BarcodePDF = ({ assignment, barcodeDataUrl, user }) => {
             <Text style={styles.footerDate}>{footerDate}</Text>
             <View style={styles.footerRight}>
               <Text style={styles.pageNumRight}>1 / {totalPages}</Text>
-              {effectiveBarcodeUrl && <Image src={effectiveBarcodeUrl} style={styles.barcodeImg} />}
+              {effectiveBarcodeUrl && (
+                <Image
+                  src={effectiveBarcodeUrl}
+                  style={isLegalPage ? [styles.barcodeImg, styles.landscapeBarcodeImg] : styles.barcodeImg}
+                />
+              )}
             </View>
           </View>
         </View>
