@@ -485,7 +485,7 @@ const BarcodePDF = ({ assignment, barcodeDataUrl, user }) => {
         <View style={reportStyles.metaGrid}>
           <View style={reportStyles.metaRow}>
             <View style={reportStyles.metaCol}>
-              <Text style={reportStyles.metaLabel}>Name of the School Teacher :</Text>
+              <Text style={reportStyles.metaLabel}>Name of the Student Teacher :</Text>
               <View style={reportStyles.metaLine} />
             </View>
             <View style={reportStyles.metaCol}>
