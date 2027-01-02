@@ -478,7 +478,7 @@ const BarcodePDF = ({ assignment, barcodeDataUrl, user }) => {
   const regdNo = student.regdNo || user?.regdNo || "Roll Number";
   const officialSubName = String(assignment.subjectId?.subName || '').trim();
   const groupSubName = String(assignment.groupSubjectName || '').trim();
-  const subjectName = officialSubName && groupSubName && !officialSubName.toLowerCase().includes(groupSubName.toLowerCase())
+  const subjectName = officialSubName && groupSubName && officialSubName.toLowerCase() !== groupSubName.toLowerCase()
     ? `${officialSubName} — ${groupSubName}`
     : (officialSubName || groupSubName || "Subject Name");
   const subjectCode = assignment.subjectId?.subCode || "Subject Code";
