@@ -67,6 +67,7 @@ router.post('/principals/:id/reset-registration', adminController.resetPrincipal
 router.post('/reset-all-allocations', adminController.resetAllAllocations);
 router.post('/reset-evaluation', adminController.resetEvaluation);
 router.post('/bulk-reset-evaluation', adminController.bulkResetEvaluation);
+router.post('/impersonate/:userId', adminController.impersonateUser);
 
 // Activity Logs
 // Exports

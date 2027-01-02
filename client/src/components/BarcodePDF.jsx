@@ -476,7 +476,11 @@ const BarcodePDF = ({ assignment, barcodeDataUrl, user }) => {
   
   const fullName = student.fullName || user?.fullName || "Student Name";
   const regdNo = student.regdNo || user?.regdNo || "Roll Number";
-  const subjectName = assignment.subjectId?.subName || assignment.groupSubjectName || "Subject Name";
+  const officialSubName = String(assignment.subjectId?.subName || '').trim();
+  const groupSubName = String(assignment.groupSubjectName || '').trim();
+  const subjectName = officialSubName && groupSubName && !officialSubName.toLowerCase().includes(groupSubName.toLowerCase())
+    ? `${officialSubName} — ${groupSubName}`
+    : (officialSubName || groupSubName || "Subject Name");
   const subjectCode = assignment.subjectId?.subCode || "Subject Code";
 
   // We rely entirely on barcodeDataUrl passed from the parent component

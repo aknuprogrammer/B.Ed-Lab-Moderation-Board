@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import axios from 'axios';
-import { UploadCloud, CheckCircle, X, FileSpreadsheet, Plus, RefreshCw, ChevronLeft, ChevronRight, Edit2, Trash2, Eye, EyeOff, UserPlus, History, Activity, RotateCcw, FileText } from 'lucide-react';
+import { UploadCloud, CheckCircle, X, FileSpreadsheet, Plus, RefreshCw, ChevronLeft, ChevronRight, Edit2, Trash2, Eye, EyeOff, UserPlus, History, Activity, RotateCcw, FileText, LogIn } from 'lucide-react';
 
 import PromoteStudentsModal from './PromoteStudentsModal';
 import RecordFormatModal from '../../components/RecordFormatModal';
@@ -924,6 +924,40 @@ const MasterData = () => {
     });
   };
 
+  const handleImpersonate = async (userRecord) => {
+    try {
+      const token = localStorage.getItem('token');
+      const res = await axios.post(`${API}/impersonate/${userRecord._id}`, {}, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      const data = res.data;
+
+      // Save current Admin session so "Return to Admin" restores everything cleanly
+      localStorage.setItem('adminBackupToken', localStorage.getItem('token') || '');
+      localStorage.setItem('adminBackupUser', localStorage.getItem('user') || '');
+      localStorage.setItem('adminBackupLoginTime', localStorage.getItem('loginTime') || '');
+
+      localStorage.setItem('token', data.token);
+      localStorage.setItem('user', JSON.stringify({
+        _id: data._id,
+        regdNo: data.regdNo,
+        fullName: data.fullName,
+        role: data.role,
+        currentSemester: data.currentSemester
+      }));
+
+      const routeMap = {
+        STUDENT: '/student',
+        PRINCIPAL: '/principal',
+        EVALUATOR: '/evaluator',
+        BOS: '/bos'
+      };
+      window.location.href = routeMap[data.role] || '/login';
+    } catch (err) {
+      alert(err.response?.data?.message || 'Failed to switch to user view.');
+    }
+  };
+
   const handleResetFaceRegistration = (userRecord, type = 'student') => {
     const isPrincipal = type === 'principal';
     const userName = userRecord.fullName || userRecord.regdNo;
@@ -1393,6 +1427,15 @@ const MasterData = () => {
                                 title={isExpanded ? "Hide Details" : "View Details"}
                               >
                                 {isExpanded ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                              </button>
+                            )}
+                            {(activeTab === 'students' || activeTab === 'principals' || activeTab === 'evaluators') && (
+                              <button
+                                onClick={() => handleImpersonate(row)}
+                                className="text-indigo-500 hover:text-indigo-700 hover:bg-indigo-50 transition-colors cursor-pointer p-1.5 rounded-md mr-1"
+                                title={`View portal as this ${activeTab === 'principals' ? 'Principal' : activeTab === 'evaluators' ? 'Evaluator' : 'Student'}`}
+                              >
+                                <LogIn className="h-4 w-4" />
                               </button>
                             )}
                             {(activeTab === 'students' || activeTab === 'principals') && (

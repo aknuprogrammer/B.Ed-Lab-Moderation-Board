@@ -796,3 +796,58 @@ exports.manageSubjectAllocation = async (req, res) => {
     res.status(statusCode).json({ message: error.message });
   }
 };
+
+
+exports.impersonateUser = async (req, res) => {
+  try {
+    const jwt = require('jsonwebtoken');
+    const User = require('../models/User');
+    const targetUser = await User.findById(req.params.userId).select('-password');
+    if (!targetUser) {
+      return res.status(404).json({ message: 'User not found.' });
+    }
+    if (String(targetUser._id) === String(req.user._id)) {
+      return res.status(400).json({ message: 'You are already logged in as this user.' });
+    }
+    const allowedRoles = ['STUDENT', 'PRINCIPAL', 'EVALUATOR', 'BOS'];
+    if (!allowedRoles.includes(targetUser.role)) {
+      return res.status(403).json({ message: `Impersonation is not allowed for role ${targetUser.role}.` });
+    }
+
+    const token = jwt.sign(
+      {
+        id: targetUser._id,
+        role: targetUser.role,
+        impersonatedBy: req.user._id
+      },
+      process.env.JWT_SECRET || 'secret123',
+      { expiresIn: '2h' }
+    );
+
+    activityLogService.logActivity({
+      userId: req.user._id,
+      userRole: req.user.role,
+      actionType: 'OTHER',
+      entityId: targetUser._id,
+      entityType: 'User',
+      details: {
+        event: 'ADMIN_IMPERSONATE',
+        targetRole: targetUser.role,
+        targetRegdNo: targetUser.regdNo,
+        description: `Admin viewed portal as ${targetUser.fullName || targetUser.regdNo} (${targetUser.role})`
+      }
+    }).catch(err => console.error('Activity logging failed:', err));
+
+    res.json({
+      _id: targetUser._id,
+      regdNo: targetUser.regdNo,
+      fullName: targetUser.fullName,
+      role: targetUser.role,
+      currentSemester: targetUser.currentSemester,
+      token,
+      impersonated: true
+    });
+  } catch (error) {
+    res.status(error.statusCode || 500).json({ message: error.message });
+  }
+};

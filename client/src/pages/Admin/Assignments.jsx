@@ -668,7 +668,7 @@ const Assignments = () => {
       if (listCourse && a.studentId?.courseId?._id !== listCourse) return;
       if (a.subjectId?.semester) sems.add(a.subjectId.semester);
     });
-    return Array.from(sems).sort((a, b) => a - b);
+    return Array.from(sems).sort((a, b) => String(a).localeCompare(String(b), undefined, { numeric: true }));
   }, [assignments, listCollege, listCourse]);
 
   // Reset dependent filters
@@ -1201,8 +1201,7 @@ const Assignments = () => {
                   <select
                     value={listCourse}
                     onChange={(e) => setListCourse(e.target.value)}
-                    disabled={!listCollege}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 transition-all text-slate-700 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                    className="w-full bg-slate-50 border border-slate-200 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 transition-all text-slate-700 cursor-pointer"
                   >
                     <option value="">All Courses</option>
                     {listCourses.map(c => (
@@ -1217,8 +1216,7 @@ const Assignments = () => {
                   <select
                     value={listSemester}
                     onChange={(e) => setListSemester(e.target.value)}
-                    disabled={!listCourse}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 transition-all text-slate-700 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                    className="w-full bg-slate-50 border border-slate-200 rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 transition-all text-slate-700 cursor-pointer"
                   >
                     <option value="">All Semesters</option>
                     {listSemesters.map(s => (

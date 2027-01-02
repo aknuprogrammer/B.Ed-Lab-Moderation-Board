@@ -112,6 +112,13 @@ const AssignmentTable = ({ title, data, currentPage, setCurrentPage, handleGener
                 <tr key={assignment._id} className={`border-b border-slate-100 transition-colors hover:bg-teal-50 ${idx % 2 === 0 ? 'bg-white' : 'bg-slate-50'}`}>
                   <td className="pl-4 sm:pl-6 py-4">
                     <p className="font-semibold text-slate-900">{assignment.subjectId?.subName || assignment.groupSubjectName}</p>
+                    {assignment.groupSubjectName && (
+                      <div className="mt-1">
+                        <span className="inline-flex items-center px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200 text-[11px] font-bold tracking-wide">
+                          {assignment.groupSubjectName}
+                        </span>
+                      </div>
+                    )}
                     <p className="text-xs text-slate-500 mt-1">{assignment.subjectId?.subCode} • {assignment.subjectId?.semester}</p>
                     <div className="mt-2 flex items-center text-xs text-slate-500">
                       <FileText className="h-3 w-3 mr-1" />
@@ -419,7 +426,14 @@ const UploadRecordModal = ({ assignment, onClose, onSuccess }) => {
           <div>
             <h4 className="block text-sm font-semibold text-slate-700 mb-1.5">Subject</h4>
             <p className="text-base font-semibold text-teal-800">{assignment.subjectId?.subName || assignment.groupSubjectName}</p>
-            <p className="text-xs text-slate-500 mt-0.5">{assignment.subjectId?.subCode} • {assignment.subjectId?.semester}</p>
+            {assignment.groupSubjectName && (
+              <div className="mt-1">
+                <span className="inline-flex items-center px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-bold tracking-wide">
+                  Your Subject: {assignment.groupSubjectName}
+                </span>
+              </div>
+            )}
+            <p className="text-xs text-slate-500 mt-1">{assignment.subjectId?.subCode} • {assignment.subjectId?.semester}</p>
           </div>
 
           <div className="border-t border-slate-100 pt-4">

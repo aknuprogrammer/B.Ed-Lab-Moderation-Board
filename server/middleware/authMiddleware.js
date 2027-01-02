@@ -13,6 +13,7 @@ exports.protect = async (req, res, next) => {
     try {
       const decoded = jwt.verify(token, process.env.JWT_SECRET || 'secret123');
       req.user = await User.findById(decoded.id).select('-password');
+      req.impersonatedBy = decoded.impersonatedBy || null;
 
       // Removed single concurrent session logic to allow multiple users to log in at the same time
 

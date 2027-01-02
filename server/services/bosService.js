@@ -5,6 +5,7 @@ const Assignment = require('../models/Assignment');
 const Paper = require('../models/Paper');
 const PaperApproval = require('../models/PaperApproval');
 const emailService = require('./emailService');
+const { isSameSemester } = require('../utils/semesterHelper');
 
 exports.getPendingPrincipals = async () => {
   // Find all users who are Principals and are either pending, approved, or rejected
@@ -82,11 +83,15 @@ exports.getEvaluatedRecords = async () => {
     select: 'fullName regdNo currentSemester academicYear collegeId profileImage',
     populate: { path: 'collegeId', select: 'collegeName' }
   })
-  .populate('subjectId', 'subCode subName')
+  .populate('subjectId', 'subCode subName semester')
   .populate('evaluatorId', 'fullName')
   .lean();
 
-  const regular = pendingRecords.filter(r => !r.mode || r.mode === 'Regular');
+  const regular = pendingRecords.filter(r => {
+    if (r.mode === 'Supply') return false;
+    if (!r.subjectId?.semester || !r.studentId?.currentSemester) return true;
+    return isSameSemester(r.subjectId.semester, r.studentId.currentSemester);
+  });
   const supply = pendingRecords.filter(r => r.mode === 'Supply');
 
   return { regular, supply };
@@ -233,8 +238,9 @@ exports.getEvaluatedPapers = async () => {
     };
 
     papers.forEach(paper => {
-      // Check Regular
-      const hasRegular = paper.subjectIds?.some(sub => regularMap.has(sub._id ? sub._id.toString() : sub.toString()));
+      // Check Regular (current semester only)
+      const isCurrentSemPaper = !paper.semester || !student.semester || isSameSemester(paper.semester, student.semester);
+      const hasRegular = isCurrentSemPaper && paper.subjectIds?.some(sub => regularMap.has(sub._id ? sub._id.toString() : sub.toString()));
       if (hasRegular) {
         const paperScore = buildPaperData(paper, regularMap, 'Regular');
         if (paperScore) {

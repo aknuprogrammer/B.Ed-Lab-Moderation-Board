@@ -52,6 +52,7 @@ export default function Evaluators() {
   const [assignedSubjectsData, setAssignedSubjectsData] = useState([]);
   const [assignedLoading, setAssignedLoading] = useState(false);
   const [assignedSearch, setAssignedSearch] = useState('');
+  const [assignedSemester, setAssignedSemester] = useState('2-1');
   const [viewStudentsModal, setViewStudentsModal] = useState({ isOpen: false, evaluatorName: '', subjectName: '', students: [] });
   const [manageModal, setManageModal] = useState({
     isOpen: false,
@@ -408,7 +409,12 @@ export default function Evaluators() {
 
   if (loading) return <div className="p-8 text-center text-slate-500">Loading data...</div>;
 
+  const assignedSemesterOptions = Array.from(
+    new Set(['1-1', '1-2', '2-1', '2-2', ...assignedSubjectsData.map(i => i.semester).filter(Boolean)])
+  ).sort((a, b) => String(a).localeCompare(String(b), undefined, { numeric: true }));
+
   const filteredAssignedData = assignedSubjectsData.filter(item => {
+    if (assignedSemester && assignedSemester !== 'all' && item.semester !== assignedSemester) return false;
     if (!assignedSearch) return true;
     const s = assignedSearch.toLowerCase();
     const evName = item.evaluatorName?.toLowerCase() || '';
@@ -1198,15 +1204,27 @@ export default function Evaluators() {
               <BookOpen className="h-5 w-5 text-teal-600" />
               Assigned Subjects Overview
             </h2>
-            <div className="relative w-full sm:w-64">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-              <input
-                type="text"
-                placeholder="Search evaluator or subject..."
-                value={assignedSearch}
-                onChange={e => setAssignedSearch(e.target.value)}
-                className="w-full bg-white border border-slate-200 rounded-md pl-9 pr-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500"
-              />
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full sm:w-auto">
+              <select
+                value={assignedSemester}
+                onChange={e => setAssignedSemester(e.target.value)}
+                className="bg-white border border-slate-200 rounded-md px-3 py-2 text-sm text-slate-700 font-medium focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 cursor-pointer"
+              >
+                <option value="all">All Semesters</option>
+                {assignedSemesterOptions.map(sem => (
+                  <option key={sem} value={sem}>Semester {sem}</option>
+                ))}
+              </select>
+              <div className="relative w-full sm:w-64">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                <input
+                  type="text"
+                  placeholder="Search evaluator or subject..."
+                  value={assignedSearch}
+                  onChange={e => setAssignedSearch(e.target.value)}
+                  className="w-full bg-white border border-slate-200 rounded-md pl-9 pr-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500"
+                />
+              </div>
             </div>
           </div>
           <div className="p-0 overflow-x-auto">
@@ -1250,6 +1268,9 @@ export default function Evaluators() {
                           <p className="text-sm font-semibold text-slate-800 max-w-[320px] truncate" title={item.subjectName || item._id.groupSubjectName}>
                             {item.subjectName || item._id.groupSubjectName || 'Unknown Subject'}
                           </p>
+                          {item.semester && (
+                            <p className="text-[11px] text-slate-400 mt-0.5">Semester {item.semester}</p>
+                          )}
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap">
                           <p className="text-sm font-medium text-slate-800">{item.evaluatorName}</p>

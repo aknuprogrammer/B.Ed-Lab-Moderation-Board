@@ -590,7 +590,7 @@ exports.allocateSubjectBulk = async ({ subjectId, groupSubjectName, subjects, ev
       await Assignment.updateMany({ _id: { $in: ids } }, { $set: updateFields });
       totalAllocated += ids.length;
 
-      if (s.subjectId && !(evaluator.subjects || []).includes(s.subjectId.toString())) {
+      if (s.subjectId && !(evaluator.subjects || []).some(id => id.toString() === s.subjectId.toString())) {
         evaluator.subjects = [...(evaluator.subjects || []), s.subjectId];
       }
       if (s.groupSubjectName && !(evaluator.groupSubjects || []).includes(s.groupSubjectName)) {
@@ -785,12 +785,13 @@ exports.getEvaluatorAssignmentsGrouped = async () => {
         _id: {
           evaluatorId: '$evaluatorId',
           subjectId: '$subjectId',
-          groupSubjectName: '$groupSubjectName',
           mode: '$mode'
         },
         evaluatorName: { $first: '$evaluator.fullName' },
         evaluatorRegdNo: { $first: '$evaluator.regdNo' },
         subjectName: { $first: '$subject.subName' },
+        semester: { $first: '$subject.semester' },
+        groupSubjectNames: { $addToSet: { $ifNull: ['$groupSubjectName', ''] } },
         evaluatedCount: {
           $sum: { $cond: [{ $eq: ['$status', 'Evaluated'] }, 1, 0] }
         },
@@ -956,11 +957,6 @@ exports.manageSubjectAllocation = async ({
 
   if (groupSubjectName) {
     andConditions.push({ groupSubjectName });
-  } else {
-    // If not a group/pedagogy subject, ensure we only match core assignments without groupSubjectName
-    andConditions.push({
-      $or: [{ groupSubjectName: null }, { groupSubjectName: { $exists: false } }]
-    });
   }
 
   if (mode === 'Supply') {

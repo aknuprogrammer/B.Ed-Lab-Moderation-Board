@@ -2,6 +2,7 @@ import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'r
 import { lazy, Suspense } from 'react';
 import axios from 'axios';
 import Header from './components/Header';
+import ImpersonationBanner from './components/ImpersonationBanner';
 
 // Regular imports for fast-loading auth pages
 import Login from './pages/Auth/Login';
@@ -19,6 +20,21 @@ axios.interceptors.response.use(
   (response) => response,
   (error) => {
     if (error.response && error.response.status === 401) {
+      // If an admin preview token expires, cleanly return to the saved Admin session
+      const backupToken = localStorage.getItem('adminBackupToken');
+      if (backupToken) {
+        const backupUser = localStorage.getItem('adminBackupUser');
+        const backupLoginTime = localStorage.getItem('adminBackupLoginTime');
+        localStorage.setItem('token', backupToken);
+        if (backupUser) localStorage.setItem('user', backupUser);
+        if (backupLoginTime) localStorage.setItem('loginTime', backupLoginTime);
+        localStorage.removeItem('adminBackupToken');
+        localStorage.removeItem('adminBackupUser');
+        localStorage.removeItem('adminBackupLoginTime');
+        window.location.href = '/admin/master-data';
+        return Promise.reject(error);
+      }
+
       if (error.response.data?.message?.includes('another device')) {
         alert('Your session has expired because your account was logged in from another device.');
       }
@@ -61,6 +77,7 @@ function AppContent() {
 
   return (
     <div className="min-h-screen md:h-screen bg-slate-50 text-slate-900 font-sans relative flex flex-col md:overflow-hidden">
+      <ImpersonationBanner />
       <Header />
       <div className="flex-1 flex md:overflow-hidden w-full relative flex-col md:flex-row min-h-0 min-w-0">
         <div className="flex-1 flex flex-col w-full h-full min-h-0 min-w-0 relative">
